@@ -26,6 +26,34 @@ const TITLES: Record<string, Record<L, string>> = {
     en: "Calm Meditation Music",
     tr: "Sakin Meditasyon Müziği",
   },
+  singing_bowls: {
+    de: "Tibetische Klangschalen",
+    es: "Cuencos tibetanos",
+    pt: "Taças tibetanas",
+    en: "Tibetan Singing Bowls",
+    tr: "Tibet Çanakları",
+  },
+  healing_432: {
+    de: "432 Hz Meditationsmusik",
+    es: "Música de meditación 432 Hz",
+    pt: "Música de meditação 432 Hz",
+    en: "432 Hz Meditation Music",
+    tr: "432 Hz Meditasyon Müziği",
+  },
+  healing_528: {
+    de: "528 Hz Meditationsmusik",
+    es: "Música de meditación 528 Hz",
+    pt: "Música de meditação 528 Hz",
+    en: "528 Hz Meditation Music",
+    tr: "528 Hz Meditasyon Müziği",
+  },
+  med_flute: {
+    de: "Ruhige Flötenmusik zur Meditation",
+    es: "Flauta tranquila para meditar",
+    pt: "Flauta calma para meditação",
+    en: "Calm Flute Meditation Music",
+    tr: "Sakin Flüt Meditasyon Müziği",
+  },
   cosmic: {
     de: "Kosmische Schlafmusik",
     es: "Música cósmica para dormir",
@@ -93,6 +121,10 @@ const SLEEP = new Set([
   "piano_violin",
   "strings",
   "ocean",
+  "singing_bowls",
+  "healing_432",
+  "healing_528",
+  "med_flute",
 ]);
 
 function hours(sec: number, l: L): string {

@@ -16,7 +16,11 @@ type Category =
   | "strings"
   | "ocean"
   | "lofi"
-  | "dark_blues";
+  | "dark_blues"
+  | "singing_bowls"
+  | "healing_432"
+  | "healing_528"
+  | "med_flute";
 
 export const YT_LIMITS = {
   title: 100,
@@ -101,6 +105,89 @@ const CAT: Record<
       noun: "yavaş ve huzurlu meditasyon müziği",
       tags: ["meditasyon müziği", "sakin müzik", "rahatlatıcı müzik", "farkındalık müziği"],
       hashtags: ["#meditasyonmüziği", "#sakinlik", "#rahatlama"],
+    },
+  },
+  singing_bowls: {
+    en: {
+      title: "Tibetan Singing Bowls for Meditation & Sleep",
+      noun: "slow, resonant singing bowl tones with long, natural decay",
+      tags: [
+        "singing bowls",
+        "tibetan singing bowls",
+        "sound bath",
+        "meditation music",
+        "sound healing",
+        "relaxing music",
+      ],
+      hashtags: ["#singingbowls", "#soundbath", "#meditationmusic"],
+    },
+    tr: {
+      title: "Meditasyon ve Uyku İçin Tibet Çanakları",
+      noun: "uzun ve doğal sönümlü, yavaş Tibet çanağı sesleri",
+      tags: ["tibet çanakları", "ses banyosu", "meditasyon müziği", "rahatlatıcı müzik"],
+      hashtags: ["#tibetçanakları", "#sesbanyosu", "#meditasyonmüziği"],
+    },
+  },
+  healing_432: {
+    en: {
+      title: "432 Hz Meditation Music",
+      noun: "warm, slow ambient music tuned to 432 Hz",
+      tags: [
+        "432 hz",
+        "432hz music",
+        "meditation music",
+        "calm ambient",
+        "relaxing music",
+        "sleep music",
+      ],
+      hashtags: ["#432hz", "#meditationmusic", "#relaxingmusic"],
+    },
+    tr: {
+      title: "432 Hz Meditasyon Müziği",
+      noun: "432 Hz'e akortlu, sıcak ve yavaş ambient müzik",
+      tags: ["432 hz", "432 hz müzik", "meditasyon müziği", "rahatlatıcı müzik", "uyku müziği"],
+      hashtags: ["#432hz", "#meditasyonmüziği", "#rahatlama"],
+    },
+  },
+  healing_528: {
+    en: {
+      title: "528 Hz Meditation Music",
+      noun: "soft, slow ambient music centred on 528 Hz",
+      tags: [
+        "528 hz",
+        "528hz music",
+        "solfeggio frequencies",
+        "meditation music",
+        "calm ambient",
+        "relaxing music",
+      ],
+      hashtags: ["#528hz", "#solfeggio", "#meditationmusic"],
+    },
+    tr: {
+      title: "528 Hz Meditasyon Müziği",
+      noun: "528 Hz merkezli, yumuşak ve yavaş ambient müzik",
+      tags: ["528 hz", "528 hz müzik", "solfeggio", "meditasyon müziği", "rahatlatıcı müzik"],
+      hashtags: ["#528hz", "#solfeggio", "#meditasyonmüziği"],
+    },
+  },
+  med_flute: {
+    en: {
+      title: "Calm Flute Meditation Music",
+      noun: "slow, breathy flute phrases over a warm drone",
+      tags: [
+        "flute meditation",
+        "meditation flute music",
+        "relaxing flute",
+        "yoga music",
+        "calm music",
+      ],
+      hashtags: ["#flutemeditation", "#meditationmusic", "#yogamusic"],
+    },
+    tr: {
+      title: "Sakin Flüt Meditasyon Müziği",
+      noun: "sıcak bir zemin üzerinde yavaş ve nefesli flüt ezgileri",
+      tags: ["flüt meditasyon", "meditasyon flütü", "rahatlatıcı flüt", "yoga müziği"],
+      hashtags: ["#flütmeditasyon", "#meditasyonmüziği", "#yogamüziği"],
     },
   },
   cosmic: {

@@ -14,7 +14,11 @@ type Category =
   | "strings"
   | "ocean"
   | "lofi"
-  | "dark_blues";
+  | "dark_blues"
+  | "singing_bowls"
+  | "healing_432"
+  | "healing_528"
+  | "med_flute";
 
 export interface Recipe {
   /** Uretilecek ses parcalari (her biri farkli seed): sentez sesi veya besteci muzigi. */
@@ -59,6 +63,31 @@ export const RECIPES: Record<Category, Recipe> = {
     visual: "mist",
     metaCategory: "meditation",
     thumb: { en: "MEDITATION", tr: "MEDİTASYON" },
+  },
+  // Meditasyon turleri (arastirma: docs/meditasyon.md). Hepsi vurussuz, yavas, orta-alt perdede.
+  singing_bowls: {
+    tracks: music("singing_bowls", 3),
+    visual: "mist",
+    metaCategory: "singing_bowls",
+    thumb: { en: "SINGING BOWLS", tr: "TİBET ÇANAKLARI" },
+  },
+  healing_432: {
+    tracks: music("healing_432", 3),
+    visual: "starry_sky",
+    metaCategory: "healing_432",
+    thumb: { en: "432 Hz", tr: "432 Hz" },
+  },
+  healing_528: {
+    tracks: music("healing_528", 3),
+    visual: "aurora",
+    metaCategory: "healing_528",
+    thumb: { en: "528 Hz", tr: "528 Hz" },
+  },
+  med_flute: {
+    tracks: music("med_flute", 3),
+    visual: "mist",
+    metaCategory: "med_flute",
+    thumb: { en: "MEDITATION FLUTE", tr: "MEDİTASYON FLÜTÜ" },
   },
   cosmic: {
     tracks: [...music("deep_sleep", 2), ...rep("drone", 1)],

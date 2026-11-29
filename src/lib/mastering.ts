@@ -16,7 +16,11 @@ export type MasterCategory =
   | "strings"
   | "ocean"
   | "lofi"
-  | "dark_blues";
+  | "dark_blues"
+  | "singing_bowls"
+  | "healing_432"
+  | "healing_528"
+  | "med_flute";
 
 const BASE_PRE = [
   "highpass=f=30",
@@ -52,6 +56,11 @@ const TONE: Record<MasterCategory, string[]> = {
   // Romantik piyano: cekic parlakligi yumusatilir, sicak govde
   piano_violin: ["highshelf=f=4500:g=-5", "equalizer=f=3000:t=o:w=1.4:g=-3", "lowpass=f=8000"],
   strings: ["highshelf=f=5000:g=-4", "equalizer=f=3500:t=q:w=1:g=-2"],
+  // Canak: ust kismi sesler yumusatilir; 432/528: sicak pad; flut: nefes hisirtisi alinir
+  singing_bowls: ["highshelf=f=3500:g=-4", "lowpass=f=6000"],
+  healing_432: ["highshelf=f=4500:g=-4", "lowpass=f=7000"],
+  healing_528: ["highshelf=f=4500:g=-4", "lowpass=f=7000"],
+  med_flute: ["equalizer=f=3000:t=o:w=1.4:g=-4", "highshelf=f=5000:g=-5", "lowpass=f=7000"],
   nordic: ["highshelf=f=6000:g=-4", "equalizer=f=3200:t=o:w=1.4:g=-3"],
 };
 

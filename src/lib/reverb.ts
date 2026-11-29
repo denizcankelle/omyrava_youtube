@@ -29,6 +29,10 @@ export const STYLE_REVERB: Partial<Record<MusicStyle, ReverbId>> = {
   nordic: "hall",
   nordic_ritual: "stone",
   dark_blues: "club",
+  singing_bowls: "hall",
+  healing_432: "hall",
+  healing_528: "hall",
+  med_flute: "stone",
 };
 
 /** Stereo darbe yaniti (WAV) uretir. */

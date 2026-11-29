@@ -39,6 +39,10 @@ const MUSIC: [string, string][] = [
   ["lofi", "Davulsuz lo-fi"],
   ["nordic_ritual", "İskandinav ritüel (dark folk)"],
   ["dark_blues", "Dark blues"],
+  ["singing_bowls", "Tibet çanakları"],
+  ["healing_432", "432 Hz şifa ambiyansı"],
+  ["healing_528", "528 Hz şifa ambiyansı"],
+  ["med_flute", "Meditasyon flütü"],
 ];
 
 const clock = (s: number | null) =>

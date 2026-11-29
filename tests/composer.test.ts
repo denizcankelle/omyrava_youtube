@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { MUSIC_STYLES, type MusicStyle, composeMusic } from "../src/lib/composer";
 
 describe("besteci", () => {
-  for (const style of Object.keys(MUSIC_STYLES) as MusicStyle[]) {
+  // singing_bowls nota olayi uretmez (toplamali sentez); tests/meditation.test.ts'te sinanir
+  for (const style of (Object.keys(MUSIC_STYLES) as MusicStyle[]).filter(
+    (x) => x !== "singing_bowls",
+  )) {
     it(`${style}: belirleyici, sirali, sure icinde, notalar dogru acilip kapaniyor`, () => {
       const a = composeMusic(style, 777, 600);
       const b = composeMusic(style, 777, 600);
@@ -29,7 +32,8 @@ describe("besteci", () => {
         }
       }
       expect([...open.values()].every((v) => v === 0)).toBe(true);
-      expect(notes).toBeGreaterThan(style === "felt_piano" ? 80 : 200);
+      const sparse = ["felt_piano", "healing_432", "healing_528", "med_flute"].includes(style);
+      expect(notes).toBeGreaterThan(sparse ? 80 : 200);
       // Notalar duyulabilir aralikta
       for (const e of a.events) if (e.type === "on") expect(e.note).toBeGreaterThanOrEqual(24);
     });

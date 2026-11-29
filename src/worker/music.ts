@@ -9,6 +9,7 @@ import {
   updateAssetMeta,
   upsertLicense,
 } from "../lib/assets";
+import { bowlScore, renderBowls } from "../lib/bowls";
 import { getConfig } from "../lib/config";
 import {
   GENERALUSER_FILE,
@@ -16,6 +17,7 @@ import {
   type MusicEvent,
   type MusicStyle,
   STYLE_BANK,
+  STYLE_TUNING,
   composeMusic,
 } from "../lib/composer";
 import { resolveFfmpegPath, runFfmpeg } from "../lib/ffmpeg";
@@ -71,14 +73,18 @@ async function renderToFlac(opts: {
   ffmpeg: string;
   soundfont: string;
   events: MusicEvent[];
+  /** Verilirse SoundFont yerine bu islev ornekleri uretir (toplamali sentez). */
+  fill?: (pos: number, n: number, L: Float32Array, R: Float32Array) => void;
   durationSec: number;
   output: string;
   onProgress: (f: number) => void;
   shouldCancel: () => boolean;
 }) {
   const synth = new SpessaSynthProcessor(SR);
-  synth.soundBankManager.addSoundBank(loadBank(opts.soundfont), "main");
-  await synth.ready;
+  if (!opts.fill) {
+    synth.soundBankManager.addSoundBank(loadBank(opts.soundfont), "main");
+    await synth.ready;
+  }
 
   const child = spawn(
     opts.ffmpeg,
@@ -130,11 +136,14 @@ async function renderToFlac(opts: {
     const n = Math.min(chunk, total - pos);
     const L = new Float32Array(n);
     const R = new Float32Array(n);
-    for (let i = 0; i < n; i += block) {
-      const tsec = (pos + i) / SR;
-      while (ei < opts.events.length && opts.events[ei].t <= tsec) apply(synth, opts.events[ei++]);
-      synth.process(L, R, i, Math.min(block, n - i));
-    }
+    if (opts.fill) opts.fill(pos, n, L, R);
+    else
+      for (let i = 0; i < n; i += block) {
+        const tsec = (pos + i) / SR;
+        while (ei < opts.events.length && opts.events[ei].t <= tsec)
+          apply(synth, opts.events[ei++]);
+        synth.process(L, R, i, Math.min(block, n - i));
+      }
     const inter = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
       inter[2 * i] = L[i];
@@ -183,19 +192,61 @@ export const musicCompose: JobHandler = async (ctx) => {
   );
   fs.mkdirSync(work, { recursive: true });
   try {
-    const comp = composeMusic(p.style, p.seed, durationSec);
-    logJob(db, job.id, "info", `${comp.description} · enstrümanlar: ${bankName}`);
+    // Akortlu stiller (432/528): 440'ta bestelenir, sonra hiz/perde birlikte kaydirilir;
+    // sure degistigi icin beste once ayni oranda uzun/kisa yazilir.
+    const tune = STYLE_TUNING[p.style] ?? 1;
+    const composeSec = Math.ceil(durationSec * tune) + (tune === 1 ? 0 : 1);
+    const bowls = p.style === "singing_bowls" ? bowlScore(p.seed, durationSec) : null;
+    const comp = bowls
+      ? { events: [] as MusicEvent[], description: bowls.description }
+      : composeMusic(p.style, p.seed, composeSec);
+    logJob(
+      db,
+      job.id,
+      "info",
+      bowls
+        ? `${comp.description} · toplamalı sentez`
+        : `${comp.description} · enstrümanlar: ${bankName}`,
+    );
     const raw = path.join(work, "raw.flac");
     updateProgress(db, job.id, 0.02, "çalınıyor");
     await renderToFlac({
       ffmpeg,
       soundfont,
       events: comp.events,
-      durationSec,
+      fill: bowls ? (pos, n, L, R) => renderBowls(bowls, SR, pos, n, L, R, durationSec) : undefined,
+      durationSec: bowls ? durationSec : composeSec,
       output: raw,
       shouldCancel: () => isCancelled(db, job.id),
       onProgress: (f) => updateProgress(db, job.id, 0.02 + f * 0.6, "çalınıyor"),
     });
+
+    if (tune !== 1) {
+      const tuned = path.join(work, "tuned.flac");
+      await runFfmpeg({
+        ffmpegPath: ffmpeg,
+        args: [
+          "-y",
+          "-i",
+          raw,
+          "-af",
+          `asetrate=${(SR * tune).toFixed(3)},aresample=${SR},afade=t=out:st=${durationSec - 4}:d=4`,
+          "-t",
+          String(durationSec),
+          "-c:a",
+          "flac",
+          tuned,
+        ],
+        shouldCancel: () => isCancelled(db, job.id),
+      });
+      fs.renameSync(tuned, raw);
+      logJob(
+        db,
+        job.id,
+        "info",
+        `Akort: ${p.style === "healing_432" ? "La = 432 Hz" : "Do = 528 Hz"}`,
+      );
+    }
 
     // Mekan yankisi (konvolusyon): bazi stillerde kuru SoundFont sesine gercek mekan hissi
     let mastered = raw;
@@ -254,7 +305,9 @@ export const musicCompose: JobHandler = async (ctx) => {
       asset.id,
       licenseSchema.parse({
         provider: "Omyrava Studio — algoritmik beste (yapay zekâ yok)",
-        licenseType: `Kendi bestem; enstrüman sesleri ${bankName} SoundFont`,
+        licenseType: bowls
+          ? "Kendi üretimim; toplamalı sentez (örnek/SoundFont kullanılmadı)"
+          : `Kendi bestem; enstrüman sesleri ${bankName} SoundFont`,
         notes: `Otomatik kayıt. ${comp.description}. Seed ${p.seed}.`,
         reviewed: true,
       }),

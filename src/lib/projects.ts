@@ -17,6 +17,10 @@ export const CATEGORIES = {
   ocean: "Ocean Waves",
   lofi: "Lo-fi (drumless)",
   dark_blues: "Dark Blues",
+  singing_bowls: "Singing Bowls",
+  healing_432: "432 Hz Healing",
+  healing_528: "528 Hz Healing",
+  med_flute: "Meditation Flute",
 } as const;
 
 /** Kullanimdan kalkan turler: eski projeler acilir ama yenisi olusturulamaz. */

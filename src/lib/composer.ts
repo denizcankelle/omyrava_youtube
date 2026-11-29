@@ -18,7 +18,20 @@ export const MUSIC_STYLES = {
     en: "Nordic Ritual Dark Folk",
   },
   dark_blues: { label: "Dark blues (slide gitar, shuffle)", en: "Dark Blues" },
+  singing_bowls: { label: "Tibet çanakları (meditasyon)", en: "Tibetan Singing Bowls" },
+  healing_432: { label: "432 Hz şifa ambiyansı (pad + koro)", en: "432 Hz Healing Ambient" },
+  healing_528: { label: "528 Hz şifa ambiyansı (pad + koro)", en: "528 Hz Healing Ambient" },
+  med_flute: { label: "Meditasyon flütü (alçak flüt + zemin)", en: "Meditation Flute" },
 } as const;
+
+/**
+ * Akort: stil 440 Hz'de bestelenir, sonra bu oranla kaydirilir (music.ts).
+ * 432: La = 432 Hz. 528: Do5 = 528 Hz (La = 444 Hz); bu stilde tonik hep Do'dur.
+ */
+export const STYLE_TUNING: Partial<Record<MusicStyle, number>> = {
+  healing_432: 432 / 440,
+  healing_528: 528 / 523.2511,
+};
 
 export type MusicStyle = keyof typeof MUSIC_STYLES;
 
@@ -158,6 +171,15 @@ const SPECS: Record<MusicStyle, StyleSpec> = {
     barsPerChord: [2],
   },
   dark_blues: { tempo: [58, 68], modes: ["aeolian"], roots: [4, 9, 2, 7], barsPerChord: [1] },
+  singing_bowls: { tempo: [60, 60], modes: ["ionian"], roots: [0], barsPerChord: [1] },
+  healing_432: { tempo: [48, 54], modes: ["ionian"], roots: [0, 2, 5, 7, 9], barsPerChord: [4] },
+  healing_528: { tempo: [48, 54], modes: ["ionian"], roots: [0], barsPerChord: [4] },
+  med_flute: {
+    tempo: [50, 56],
+    modes: ["aeolian", "ionian"],
+    roots: [2, 4, 7, 9],
+    barsPerChord: [4],
+  },
 };
 
 /** Stile ozel enstruman degisiklikleri (GM program). */
@@ -168,6 +190,8 @@ const PROGRAM_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   nordic_ritual: { 0: 46, 1: 110, 4: 53, 7: 73 },
   // Ritim: celik akustik; solo: temiz elektro (slide); bas: parmak; pad: hammond org
   dark_blues: { 0: 25, 1: 27, 6: 33, 8: 16 },
+  // Zemin: sicak pad; flut: pan flut (yumusak, nefesli)
+  med_flute: { 7: 75 },
 };
 const REVERB: Partial<Record<MusicStyle, number>> = {
   piano: 85,
@@ -195,6 +219,9 @@ export const STYLE_BANK: Partial<Record<MusicStyle, "generaluser">> = {
 const VOLUME_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   nordic_ritual: { 0: 66, 1: 66, 2: 96, 4: 84, 5: 74, 6: 88, 7: 50, 8: 66 },
   dark_blues: { 0: 72, 1: 88, 6: 92, 8: 44 },
+  healing_432: { 4: 58, 8: 96 },
+  healing_528: { 4: 58, 8: 96 },
+  med_flute: { 7: 70, 8: 84 },
 };
 
 class Key {
@@ -552,6 +579,70 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
       events,
       tempo,
       description: `${MUSIC_STYLES[style].label}, ${tempo} BPM, ${chorus} koru (${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][root]} minör)`,
+    };
+  }
+
+  // --- Tibet canaklari: nota olayi yok; ses toplamali sentezle uretilir (bowls.ts, music.ts) ---
+  if (style === "singing_bowls")
+    return { events: [], tempo, description: MUSIC_STYLES[style].label };
+
+  // --- Meditasyon: sifa ambiyansi (432/528) ve meditasyon flutu ---
+  // Ortak zemin: cok yavas degisen sicak pad akorlari (ust uste binerek, bosluksuz) ve alt kok.
+  // Vurus, perkusyon ve tiz ses yok; her sey orta-alt perdede.
+  if (style === "healing_432" || style === "healing_528" || style === "med_flute") {
+    const key = new Key(pick(spec.roots), pick(spec.modes));
+    const flute = style === "med_flute";
+    const prog = flute ? [0, 0, 3, 0] : pick(PROGRESSIONS[key.mode]);
+    const chordLen = bar * 4;
+    const mid = (n: number, lo: number, hi: number) => {
+      while (n > hi) n -= 12;
+      while (n < lo) n += 12;
+      return n;
+    };
+    // Pentatonik dereceler: flut cumleleri hicbir zaman "yanlis" nota calmaz
+    const penta = key.mode === "ionian" ? [0, 1, 2, 4, 5] : [0, 2, 3, 4, 6];
+    let tt = 0.2;
+    let ci = 0;
+    let fl = 2; // pentatonik dizin
+    let nextPhrase = bar * 2;
+    while (tt < durationSec - 6) {
+      const deg = prog[ci % prog.length];
+      const triad = key.triad(deg);
+      const len = Math.min(chordLen, durationSec - 1 - tt);
+      // Akor: ust uste binme icin biraz uzun tutulur
+      for (const d of triad)
+        note(CH.pad, mid(key.note(d, 48), 50, 67), tt, len + bar * 0.6, flute ? 46 : 58, true);
+      // Alt kok (ve flutte besli): sabit zemin hissi
+      note(CH.pad, mid(key.note(flute ? 0 : deg, 36), 36, 47), tt, len + bar * 0.6, 50, true);
+      if (flute) note(CH.pad, mid(key.note(4, 36), 43, 54), tt, len + bar * 0.6, 40, true);
+      // Sifa ambiyansi: cok hafif koro, her ikinci akorda
+      if (!flute && ci % 2 === 1)
+        for (const d of [triad[0], triad[2]])
+          note(CH.choir, mid(key.note(d, 60), 55, 69), tt + bar, len - bar, 36, true);
+      // Flut: 3–5 notalik uzun cumle, sonra uzun sessizlik
+      if (flute && tt >= nextPhrase) {
+        const count = 3 + Math.floor(r() * 3);
+        let at = tt + between(0.5, 2);
+        for (let i = 0; i < count; i++) {
+          fl += pick([-1, 1, 1, -1, -2, 2]);
+          fl = Math.max(0, Math.min(penta.length + 1, fl));
+          const last = i === count - 1;
+          const d = last ? pick([0, 4]) : penta[fl % penta.length] + (fl >= penta.length ? 7 : 0);
+          const dur = (last ? between(4, 6) : between(1.6, 3.2)) * beat;
+          if (at + dur > durationSec - 4) break;
+          note(CH.horn, mid(key.note(d, 60), 59, 76), at, dur * 0.96, last ? 50 : 56, true);
+          at += dur;
+        }
+        nextPhrase = at + between(bar * 2, bar * 4);
+      }
+      tt += len;
+      ci++;
+    }
+    events.sort((a, b) => a.t - b.t || order(a) - order(b));
+    return {
+      events,
+      tempo,
+      description: `${MUSIC_STYLES[style].label}, ${ci} akor (${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][key.root]} ${key.mode})`,
     };
   }
 

@@ -13,9 +13,13 @@ export type Category = keyof typeof CATEGORIES;
 // dinleme nisi oldugu icin dongude birer kez ve birbirinden uzak.
 const ROTATION: Category[] = [
   "piano",
+  "singing_bowls",
   "deep_sleep",
+  "healing_432",
   "ocean",
+  "med_flute",
   "piano_violin",
+  "healing_528",
   "nordic",
   "lofi",
   "dark_blues",
@@ -26,7 +30,7 @@ const UPLOAD_DAYS = [2, 4, 6]; // Sali, Persembe, Cumartesi
 export const CATEGORY_DEFAULTS: Record<Category, { hours: 1 | 3 | 8 | 10; dark: number }> = {
   deep_sleep: { hours: 8, dark: 20 },
   rain: { hours: 8, dark: 20 },
-  meditation: { hours: 3, dark: 0 },
+  meditation: { hours: 8, dark: 20 },
   cosmic: { hours: 8, dark: 20 },
   piano: { hours: 8, dark: 20 },
   piano_violin: { hours: 3, dark: 0 },
@@ -35,6 +39,10 @@ export const CATEGORY_DEFAULTS: Record<Category, { hours: 1 | 3 | 8 | 10; dark: 
   ocean: { hours: 8, dark: 20 },
   lofi: { hours: 3, dark: 0 },
   dark_blues: { hours: 1, dark: 0 },
+  singing_bowls: { hours: 8, dark: 20 },
+  healing_432: { hours: 8, dark: 20 },
+  healing_528: { hours: 8, dark: 20 },
+  med_flute: { hours: 8, dark: 20 },
 };
 
 export interface PlanItem {
