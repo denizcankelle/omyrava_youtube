@@ -214,8 +214,8 @@ const SPECS: Record<MusicStyle, StyleSpec> = {
 const PROGRAM_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   // Elektrikli piyano (Rhodes) + parmakla calinan bas
   lofi: { 0: 4, 6: 33 },
-  // Arp, hardanger tarzi keman (Fiddle), cello+kontrbas drone, kadin "ooo" vokali, flut
-  nordic_ritual: { 0: 46, 1: 110, 4: 53, 7: 73 },
+  // Arp (lir), tagelharpa yerine Fiddle, cello+kontrbas drone, sozsuz vokal, lur yerine korno
+  nordic_ritual: { 0: 46, 1: 110, 4: 53, 7: 60 },
   // Ritim: celik akustik; solo: temiz elektro (slide); bas: parmak; pad: hammond org
   dark_blues: { 0: 25, 1: 27, 6: 33, 8: 16 },
   // Zemin: sicak pad; flut: pan flut (yumusak, nefesli)
@@ -256,7 +256,7 @@ export const STYLE_BANK: Partial<Record<MusicStyle, "generaluser">> = {
 };
 
 const VOLUME_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
-  nordic_ritual: { 0: 66, 1: 66, 2: 96, 4: 84, 5: 74, 6: 88, 7: 50, 8: 66 },
+  nordic_ritual: { 0: 62, 1: 70, 2: 96, 4: 84, 5: 84, 6: 88, 7: 60, 8: 66 },
   dark_blues: { 0: 72, 1: 88, 6: 92, 8: 44 },
   healing_432: { 4: 58, 8: 96 },
   healing_528: { 4: 58, 8: 96 },
@@ -403,9 +403,38 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
               note(CH.drum, low, tt + k * beat + jitter(), beat, 56 * dyn);
               note(CH.drum, low, tt + k * beat + beat * 0.38 + jitter(), beat * 0.5, 38 * dyn);
             }
+            if (sec === "song" || sec === "peak")
+              for (const k of [1.5, 3])
+                note(CH.drum, low, tt + k * beat + jitter(), beat * 0.6, 44 * dyn);
             if (sec === "peak" && b % 2 === 1)
               for (let k = 0; k < 4; k++)
                 note(CH.drum, low + 7, tt + (2 + k * 0.5) * beat, beat * 0.4, 34 + k * 4);
+          }
+          // Tagelharpa (yayli lir) ostinatosu: pes perdede kok + besli cift ses, sekizliklerle
+          // 3+3+2 vurgulu surekli yay. Viking / Iskandinav halk muziginin asil rengi budur.
+          if (sec !== "intro") {
+            const lo = lowFit(key.note(0, 48), 45, 56);
+            const fifth = lo + 7;
+            const upper = lowFit(key.note(triad[0], 48), 50, 62);
+            for (let k = 0; k < 8; k++) {
+              const accent = k === 0 || k === 3 || k === 6;
+              const at = tt + k * (beat / 2) + jitter();
+              const v = (accent ? 50 : 34) * dyn * (sec === "release" ? 0.75 : 1);
+              note(CH.violin, lo, at, beat * 0.48, v);
+              note(CH.violin, k % 4 === 3 && r() < 0.5 ? upper : fifth, at, beat * 0.48, v * 0.85);
+            }
+          }
+          // Lur (savas borusu): giriste ve dorukta kokten besliye yukselen uzun cagri
+          if ((sec === "intro" && b === 1) || (sec === "peak" && b % 4 === 0)) {
+            const h = lowFit(key.note(0, 48), 46, 55);
+            note(CH.horn, h, tt, beat * 1.9, sec === "peak" ? 58 : 46, true);
+            note(CH.horn, h + 7, tt + beat * 2, bar * 1.45, sec === "peak" ? 62 : 50, true);
+          }
+          // Pes erkek korosu (mirildanma): kok + besli, dorukta ve sarkida
+          if ((sec === "song" || sec === "peak") && b % 2 === 0) {
+            const m = lowFit(key.note(0, 48), 43, 52);
+            note(CH.choir, m, tt + 0.1, bar * 1.96, 46 * dyn, true);
+            note(CH.choir, m + 7, tt + 0.15, bar * 1.96, 38 * dyn, true);
           }
           // Arp: ayrik akor notalari (verse, song)
           if (sec === "verse" || sec === "song") {
@@ -466,8 +495,8 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
           }
           // Flut: seyrek, uzak bir cagri (song)
           if (sec === "song" && b === 6 && r() < 0.7) {
-            const n = lowFit(key.note(pick([4, 7, 9]), 60), 64, 76);
-            note(CH.horn, n, tt + beat, bar * 1.4, 36, true);
+            const n = lowFit(key.note(pick([0, 4, 7]), 48), 50, 60);
+            note(CH.horn, n, tt + beat, bar * 1.4, 44, true);
           }
           tt += bar;
         }

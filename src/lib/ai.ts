@@ -46,7 +46,10 @@ export type AiStyle = keyof typeof AI_STYLES;
 const BASE = "TrackType: Music, VocalType: Instrumental.";
 
 /** Her stil icin birden fazla istem; bolumler arasinda donusumlu kullanilir (cesitlilik). */
-const PROMPTS: Record<AiStyle, { prompts: string[]; negative: string; bpm: [number, number] }> = {
+const PROMPTS: Record<
+  AiStyle,
+  { prompts: string[]; negative: string; bpm: [number, number]; base?: string }
+> = {
   baglama_kaval: {
     prompts: [
       "Traditional Turkish folk instrumental from eastern Anatolia, uzun hava style in free rhythm. A solo baglama (saz, long-necked lute with metal strings) opens with flowing tremolo picking, then a breathy kaval (end-blown shepherd flute) answers with long mournful phrases. Soft nylon guitar arpeggios far in the background. Lament, deep, sorrowful and dignified, natural acoustic recording, warm room.",
@@ -67,15 +70,17 @@ const PROMPTS: Record<AiStyle, { prompts: string[]; negative: string; bpm: [numb
     bpm: [54, 64],
   },
   nordic: {
+    // Sozsuz ilahi ve vokal dokulari istendigi icin "Instrumental" etiketi kullanilmaz
+    base: "TrackType: Music.",
     prompts: [
-      "Cinematic Nordic dark folk, slow and hypnotic. A droning tagelharpa and low bowed lyre, deep frame drums like a calm heartbeat, ethereal wordless female vocalise floating above, distant horn. Ancient, spiritual and uplifting Viking atmosphere, stone hall reverb.",
-      "Ritual Scandinavian folk instrumental: steady tribal hand drums, sustained tagelharpa drone, a haunting hardanger fiddle melody answered by an airy female choir pad, soft wind. Misty fjord at dawn, epic but calm.",
-      "Meditative Norse ambient: deep drones, sparse ritual drums, a lonely nyckelharpa theme, soft harp arpeggios and wide wordless choir swells. Northern lights at night, serene and timeless.",
-      "Slow epic Viking folk: heavy but soft war drums on a slow pulse, cello and tagelharpa drones, a mournful flute and fiddle melody, wordless choir rising and falling. Reverent, cinematic, grounding.",
+      "Ancient Nordic Viking-inspired dark folk ambient music. Deep resonant tagelharpa drone and a traditional Scandinavian lyre, slow powerful frame drums, haunting wooden flute, distant ceremonial horns, deep wordless male ritual chanting, ethereal female vocal textures. Cold ocean winds and a crackling fire, mystical ancient Scandinavian atmosphere, cinematic but organic acoustic sound, hypnotic repetitive rhythm, minor modal melody, spacious natural reverb, immersive and emotional.",
+      "Dark Nordic folk ritual: a bowed tagelharpa plays a hypnotic repeating minor modal figure over a low drone, deep slow frame drums like a heartbeat, a low male choir humming wordless chants, a distant lur horn call across a misty fjord. Wind in a pine forest, far thunder, organic acoustic instruments, wide natural reverb, solemn and powerful.",
+      "Viking ambient at night by the fire: soft Scandinavian lyre arpeggios, sustained tagelharpa, long ethereal wordless female vocals with echo, quiet deep male chant underneath, sparse heavy ritual drums, haunting wooden flute answers. Crackling fire, cold sea wind, ancient and mystical, slow and hypnotic, no sudden changes.",
+      "Slow Norse war chant atmosphere: strong but calm frame drums and deep skin drums on a steady pulse, a group of deep male voices chanting wordless syllables in unison, tagelharpa and bowed lyre drone, ceremonial horns far away, whispers and wind. Misty forest before a storm, organic, cinematic, minor mode, spacious reverb.",
     ],
     negative:
-      "lyrics, words, rap, pop, electronic beat, synth bass, distorted guitar, metal, fast tempo, harsh, shrill",
-    bpm: [60, 72],
+      "lyrics, english words, rap, pop, modern, electronic beat, synthesizer, synth bass, guitar, electric guitar, piano, metal, fast tempo, sudden transitions, harsh, shrill, distorted",
+    bpm: [58, 72],
   },
   piano: {
     prompts: [
@@ -181,7 +186,7 @@ export function buildAiPlan(
   return Array.from({ length: n }, (_, i) => {
     const bpm = Math.round(spec.bpm[0] + r() * (spec.bpm[1] - spec.bpm[0]));
     return {
-      prompt: `${BASE} ${spec.prompts[(start + i) % spec.prompts.length]} ${bpm} BPM`,
+      prompt: `${spec.base ?? BASE} ${spec.prompts[(start + i) % spec.prompts.length]} ${bpm} BPM`,
       negative: spec.negative,
       duration: seg,
       seed: Math.floor(r() * 2_000_000_000),
@@ -195,11 +200,11 @@ export function maxSegmentSec(model: string | undefined): number {
 
 /** Kategori -> yapay zeka stili (muzik kategorileri). */
 /**
- * Otomatik uretimde yapay zeka muzigini kullanacak turler. Yalnizca gercek saz tinisi gereken
- * tur buradadir; kullanicinin begendigi besteci sesleri (piyano, ud uclusu, meditasyon turleri)
+ * Otomatik uretimde yapay zeka muzigini kullanacak turler. Yalnizca gercek calgi tinisi gereken
+ * turler buradadir (baglama; tagelharpa ve girtlak vokali isteyen Iskandinav); kullanicinin begendigi besteci sesleri (piyano, ud uclusu, meditasyon turleri)
  * yapay zeka kurulsa da degismez. Diger stiller Ses Studyosu'ndan elle uretilebilir.
  */
-const AI_AUTO: readonly string[] = ["baglama_kaval"];
+const AI_AUTO: readonly string[] = ["baglama_kaval", "nordic"];
 
 /** Kategori -> yapay zeka stili (otomatik uretim icin). */
 export function aiStyleForCategory(category: string): AiStyle | null {

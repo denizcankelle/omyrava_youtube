@@ -21,6 +21,27 @@
    "duration": 60,
    "seed": 1103,
    "out": "ai/ornek/baglama-kaval-3.wav"
+  },
+  {
+   "prompt": "TrackType: Music. Ancient Nordic Viking-inspired dark folk ambient music. Deep resonant tagelharpa drone and a traditional Scandinavian lyre, slow powerful frame drums, haunting wooden flute, distant ceremonial horns, deep wordless male ritual chanting, ethereal female vocal textures. Cold ocean winds and a crackling fire, mystical ancient Scandinavian atmosphere, cinematic but organic acoustic sound, hypnotic repetitive rhythm, minor modal melody, spacious natural reverb, immersive and emotional. 65 BPM",
+   "negative": "lyrics, english words, rap, pop, modern, electronic beat, synthesizer, synth bass, guitar, electric guitar, piano, metal, fast tempo, sudden transitions, harsh, shrill, distorted",
+   "duration": 60,
+   "seed": 2201,
+   "out": "ai/ornek/viking-1.wav"
+  },
+  {
+   "prompt": "TrackType: Music. Dark Nordic folk ritual: a bowed tagelharpa plays a hypnotic repeating minor modal figure over a low drone, deep slow frame drums like a heartbeat, a low male choir humming wordless chants, a distant lur horn call across a misty fjord. Wind in a pine forest, far thunder, organic acoustic instruments, wide natural reverb, solemn and powerful. 65 BPM",
+   "negative": "lyrics, english words, rap, pop, modern, electronic beat, synthesizer, synth bass, guitar, electric guitar, piano, metal, fast tempo, sudden transitions, harsh, shrill, distorted",
+   "duration": 60,
+   "seed": 2202,
+   "out": "ai/ornek/viking-2.wav"
+  },
+  {
+   "prompt": "TrackType: Music. Viking ambient at night by the fire: soft Scandinavian lyre arpeggios, sustained tagelharpa, long ethereal wordless female vocals with echo, quiet deep male chant underneath, sparse heavy ritual drums, haunting wooden flute answers. Crackling fire, cold sea wind, ancient and mystical, slow and hypnotic, no sudden changes. 65 BPM",
+   "negative": "lyrics, english words, rap, pop, modern, electronic beat, synthesizer, synth bass, guitar, electric guitar, piano, metal, fast tempo, sudden transitions, harsh, shrill, distorted",
+   "duration": 60,
+   "seed": 2203,
+   "out": "ai/ornek/viking-3.wav"
   }
  ]
 }

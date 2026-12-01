@@ -141,7 +141,7 @@ export const RECIPES: Record<Category, Recipe> = {
   },
   nordic: {
     // Iki ritüel dark-folk parcasi (drone, kalp atisi davul, sozsuz kadin vokali) + bir ambient
-    tracks: [...music("nordic_ritual", 2), ...music("nordic", 1)],
+    tracks: [...music("nordic_ritual", 3)],
     playlist: true,
     bed: { preset: "wind", minutes: 15, db: -24 },
     visual: "aurora",
