@@ -2,7 +2,7 @@
  * Tibet canagi (singing bowl) sentezi: SoundFont'ta iyi bir canak sesi olmadigi icin toplamali
  * sentezle uretilir. Bir canak = birkac uyumsuz kismi ses (1 : 2.71 : 5.15), her biri cok hafif
  * akortsuz ciftler halinde (yavas "vuvv" dalgalanmasi), yumusak tokmak ataği ve uzun sonum.
- * Kulagi yormamasi icin: temel sesler 130–330 Hz, tiz kismi sesler cok kisik, sert atak yok.
+ * Kulagi yormamasi icin: temel sesler 196–590 Hz (agir bas yok), tiz kismi sesler cok kisik, sert atak yok.
  */
 import { rng } from "./synth";
 
@@ -38,8 +38,8 @@ const PENTA = [0, 2, 4, 7, 9, 12, 14];
 export function bowlScore(seed: number, durationSec: number): BowlScore {
   const r = rng(seed * 13 + 5);
   const between = (a: number, b: number) => a + r() * (b - a);
-  // Kok: C3–F3 arasi
-  const rootMidi = 48 + Math.floor(r() * 6);
+  // Kok: G3–C4 arasi (daha pes kokler agir, vuran bir bas yaratiyordu)
+  const rootMidi = 55 + Math.floor(r() * 6);
   const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
   const strikes: BowlStrike[] = [];
   const bowl = (t: number, semis: number, level: number, attack: number) => {
@@ -74,8 +74,8 @@ export function bowlScore(seed: number, durationSec: number): BowlScore {
   return {
     strikes,
     drone: [
-      { f: f0, amp: 0.05, lfoSec: between(23, 37) },
-      { f: f0 * 1.5, amp: 0.03, lfoSec: between(29, 43) },
+      { f: f0, amp: 0.028, lfoSec: between(23, 37) },
+      { f: f0 * 1.5, amp: 0.022, lfoSec: between(29, 43) },
       { f: f0 * 2, amp: 0.025, lfoSec: between(17, 31) },
     ],
     description: `Tibet çanakları: ${strikes.length} vuruş, kök ${f0.toFixed(0) /* Hz */} Hz zemin`,
@@ -131,4 +131,56 @@ export function renderBowls(
     L[i] *= 0.5 * fade;
     R[i] *= 0.5 * fade;
   }
+}
+
+/**
+ * Handpan: ayni toplamali motorla. Bir nota = temel + oktav + (oktav ustu) besli; kisa, yumusak
+ * atak ve 2–4 sn sonum. Re minor (Kurd) dizisi; ortadaki pes "ding" seyrek calinir.
+ * Yavas, seyrek motifler: vurus hissi vermez, notalar arasinda bosluk kalir.
+ */
+export function handpanScore(seed: number, durationSec: number): BowlScore {
+  const r = rng(seed * 17 + 9);
+  const between = (a: number, b: number) => a + r() * (b - a);
+  const pick = <T>(a: readonly T[]): T => a[Math.floor(r() * a.length)];
+  const hz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+  // Kok Re3 cevresinde (Do#3–Mi3): dizi araliklari sabit
+  const ding = 49 + Math.floor(r() * 4);
+  const SCALE = [7, 8, 10, 12, 14, 15, 17, 19]; // ding uzerine: 5, b6, b7, 8, 9, b10, 11, 12
+  const strikes: BowlStrike[] = [];
+  const hit = (t: number, midi: number, level: number) => {
+    const f0 = hz(midi);
+    const tau = between(1.1, 1.7) * (midi < 55 ? 1.5 : 1);
+    const partials: BowlPartial[] = [
+      { f: f0, amp: level, tau },
+      { f: f0 * 2, amp: level * 0.42, tau: tau * 0.7 },
+      { f: f0 * 3, amp: level * 0.16, tau: tau * 0.45 },
+    ].filter((p) => p.f < 2400);
+    strikes.push({ t, partials, pan: between(0.35, 0.65), attack: 0.012 });
+  };
+  let t = 1.5;
+  let idx = 3;
+  while (t < durationSec - 10) {
+    // Motif: 3–6 nota, komsu perdeler arasinda gezinir; sonra uzun nefes
+    const count = 3 + Math.floor(r() * 4);
+    const step = between(0.75, 1.15);
+    if (r() < 0.45) hit(t, ding, between(0.55, 0.7));
+    for (let i = 0; i < count; i++) {
+      idx = Math.max(0, Math.min(SCALE.length - 1, idx + pick([-2, -1, -1, 1, 1, 2])));
+      const at = t + (i + 0.5) * step + (r() - 0.5) * 0.04;
+      hit(at, ding + SCALE[idx], between(0.4, 0.6) * (i === 0 ? 1.1 : 1));
+      // Ara sira cift ses (uyumlu ucuncu ust komsu)
+      if (r() < 0.2 && idx + 2 < SCALE.length) hit(at + 0.02, ding + SCALE[idx + 2], 0.3);
+    }
+    t += count * step + between(2.5, 5);
+  }
+  return {
+    strikes,
+    // Cok hafif zemin (kok, besli, oktav): motifler arasi tam sessizlik olmasin
+    drone: [
+      { f: hz(ding), amp: 0.022, lfoSec: between(23, 37) },
+      { f: hz(ding + 7), amp: 0.022, lfoSec: between(29, 43) },
+      { f: hz(ding + 12), amp: 0.02, lfoSec: between(17, 31) },
+    ],
+    description: `Handpan: ${strikes.length} nota, Re minör (Kurd) dizisi`,
+  };
 }

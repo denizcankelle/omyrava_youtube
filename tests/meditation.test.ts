@@ -1,15 +1,42 @@
 import { describe, expect, it } from "vitest";
 import { RECIPES } from "../src/lib/auto";
-import { bowlScore, renderBowls } from "../src/lib/bowls";
+import { bowlScore, handpanScore, renderBowls } from "../src/lib/bowls";
 import { STYLE_TUNING, composeMusic } from "../src/lib/composer";
-import { suggestMetadata } from "../src/lib/metadata";
+import { stripClaimTags, suggestMetadata, validateMetadata } from "../src/lib/metadata";
 import { CATEGORY_DEFAULTS } from "../src/lib/plan";
-import { createProject, createProjectSchema } from "../src/lib/projects";
+import { CATEGORIES, createProject, createProjectSchema } from "../src/lib/projects";
 import { memoryDb } from "./helpers";
 
-const CATS = ["singing_bowls", "healing_432", "healing_528", "med_flute"] as const;
+const CATS = [
+  "singing_bowls",
+  "healing_432",
+  "healing_528",
+  "med_flute",
+  "handpan",
+  "harp",
+] as const;
 
 describe("meditasyon turleri", () => {
+  it("hicbir turun otomatik basligi/aciklamasi/etiketi metaveri denetimine takilmaz", () => {
+    for (const category of Object.keys(CATEGORIES) as (keyof typeof CATEGORIES)[])
+      for (const lang of ["en", "tr"] as const)
+        for (const variant of [0, 1, 2]) {
+          const m = suggestMetadata({
+            category,
+            durationSec: 8 * 3600,
+            scene: "Northern Lights",
+            lang,
+            aiGenerated: true,
+            variant,
+          });
+          const errors = validateMetadata({ ...m, aiGenerated: true, lang }).filter(
+            (i) => i.level === "error",
+          );
+          expect(errors, `${category}/${lang}: ${JSON.stringify(errors)}`).toEqual([]);
+        }
+    expect(stripClaimTags(["sound healing", "singing bowls"])).toEqual(["singing bowls"]);
+  });
+
   it("dort tur de proje olarak acilir, 8 saat onerilir, tarifte yagmur yok", () => {
     const db = memoryDb();
     for (const category of CATS) {
@@ -73,5 +100,18 @@ describe("meditasyon turleri", () => {
       (e) => e.type === "on" && e.ch === 7,
     );
     expect(fl.length).toBeGreaterThan(5);
+  });
+
+  it("handpan ve arp: yumusak, tiz ve perkusyon yok", () => {
+    const h = handpanScore(4, 180);
+    expect(h).toEqual(handpanScore(4, 180));
+    expect(h.strikes.length).toBeGreaterThan(30);
+    expect(h.drone.length).toBe(3);
+    for (const s of h.strikes) for (const p of s.partials) expect(p.f).toBeLessThan(2400);
+    const on = composeMusic("harp", 6, 300).events.filter((e) => e.type === "on");
+    expect(on.length).toBeGreaterThan(200);
+    expect(on.every((e) => e.type === "on" && (e.ch === 0 || e.ch === 8) && e.note <= 76)).toBe(
+      true,
+    );
   });
 });

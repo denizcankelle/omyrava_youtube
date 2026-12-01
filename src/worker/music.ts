@@ -9,7 +9,7 @@ import {
   updateAssetMeta,
   upsertLicense,
 } from "../lib/assets";
-import { bowlScore, renderBowls } from "../lib/bowls";
+import { bowlScore, handpanScore, renderBowls } from "../lib/bowls";
 import { getConfig } from "../lib/config";
 import {
   GENERALUSER_FILE,
@@ -196,7 +196,12 @@ export const musicCompose: JobHandler = async (ctx) => {
     // sure degistigi icin beste once ayni oranda uzun/kisa yazilir.
     const tune = STYLE_TUNING[p.style] ?? 1;
     const composeSec = Math.ceil(durationSec * tune) + (tune === 1 ? 0 : 1);
-    const bowls = p.style === "singing_bowls" ? bowlScore(p.seed, durationSec) : null;
+    const bowls =
+      p.style === "singing_bowls"
+        ? bowlScore(p.seed, durationSec)
+        : p.style === "handpan"
+          ? handpanScore(p.seed, durationSec)
+          : null;
     const comp = bowls
       ? { events: [] as MusicEvent[], description: bowls.description }
       : composeMusic(p.style, p.seed, composeSec);

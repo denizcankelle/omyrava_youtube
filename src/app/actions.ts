@@ -31,6 +31,7 @@ import { isImageAiReady } from "@/lib/aiimage";
 import { SCENES } from "@/lib/scene";
 import { visualSchema } from "@/lib/visual";
 import { addStat, statSchema } from "@/lib/stats";
+import { importStats } from "@/lib/statsImport";
 import { backupDb, cleanup, purgeUploaded } from "@/lib/maintenance";
 import { mixSchema } from "@/lib/mix";
 import { metadataSchema, parseTags, suggestMetadata } from "@/lib/metadata";
@@ -273,6 +274,7 @@ export async function recordUploadAction(
       privacy,
       scheduledAt: String(formData.get("scheduledAt") ?? "") || null,
       notes: String(formData.get("notes") ?? ""),
+      short: String(formData.get("short") ?? ""),
     });
   } catch (err) {
     if (err instanceof PublishError || err instanceof ApprovalBlockedError)
@@ -365,13 +367,18 @@ export async function autoProduceAction(formData: FormData) {
   const projectId = String(formData.get("projectId"));
   const db = getDb();
   if (!getProject(db, projectId) || Number(activeAutoJob(projectId).n) > 0) return;
-  const variants = Math.min(3, Math.max(1, Number(formData.get("variants") ?? 1) || 1));
+  // direct: onizleme secimini beklemeden tam videoyu da uretir (tek varyasyon). Boylece birkac
+  // proje arka arkaya kuyruga eklenip basinda beklemeden uretilebilir.
+  const direct = formData.get("direct") === "1";
+  const variants = direct
+    ? 1
+    : Math.min(3, Math.max(1, Number(formData.get("variants") ?? 1) || 1));
   const batch = randomUUID();
   for (let i = 0; i < variants; i++)
     enqueueJob(db, {
       type: "auto_produce",
       projectId,
-      payload: { projectId, batch, variant: i },
+      payload: { projectId, batch, variant: i, direct },
       maxAttempts: 1,
     });
   revalidatePath(`/projects/${projectId}`);
@@ -380,8 +387,8 @@ export async function autoProduceAction(formData: FormData) {
 export async function autoFinalizeAction(formData: FormData) {
   const projectId = String(formData.get("projectId"));
   const autoJobId = String(formData.get("autoJobId"));
-  const dark = Number(formData.get("darkAfterMin") ?? 0);
-  const darkAfterMin = [0, 10, 15, 20, 30, 45, 60].includes(dark) ? dark : 0;
+  // Ekran kararmasi kaldirildi (kullanici istegi): goruntu video boyunca acik kalir
+  const darkAfterMin = 0;
   const db = getDb();
   if (!getProject(db, projectId) || Number(activeAutoJob(projectId).n) > 0) return;
   enqueueJob(db, {
@@ -521,4 +528,31 @@ export async function purgeUploadedAction(): Promise<PublishFormState> {
       ? `${r.projects.length} yüklenmiş projenin büyük dosyaları silindi, ${(r.bytes / 1024 ** 3).toFixed(2)} GB boşaldı`
       : "Silinecek yüklenmiş video dosyası yok",
   };
+}
+
+export async function importStatsAction(
+  _prev: PublishFormState,
+  formData: FormData,
+): Promise<PublishFormState> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0)
+    return { error: "Bir dosya seç (.zip ya da .csv)" };
+  if (file.size > 5 * 1024 * 1024) return { error: "Dosya çok büyük (en fazla 5 MB)" };
+  const r = importStats(getDb(), Buffer.from(await file.arrayBuffer()));
+  if (r.error) return { error: r.error };
+  revalidatePath("/istatistik");
+  revalidatePath("/plan");
+  const v = r.matched.filter((m) => m.kind === "video").length;
+  const sh = r.matched.filter((m) => m.kind === "short").length;
+  const miss = r.unmatched.length
+    ? ` Eşleşmeyen ${r.unmatched.length} video var (bağlantısı projeye kayıtlı değil): ${r.unmatched
+        .slice(0, 5)
+        .map((u) => u.title || u.videoId)
+        .join(", ")}${r.unmatched.length > 5 ? "…" : ""}.`
+    : "";
+  if (!r.matched.length)
+    return {
+      error: `Hiçbir video eşleşmedi.${miss} Önce her projenin sayfasında YouTube (ve Shorts) bağlantısını kaydet.`,
+    };
+  return { ok: `${v} video ve ${sh} Shorts güncellendi.${miss}` };
 }

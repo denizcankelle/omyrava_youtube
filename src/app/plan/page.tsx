@@ -24,7 +24,6 @@ export default function PlanPage() {
               <th>Gün</th>
               <th>Tür</th>
               <th>Süre</th>
-              <th>Ekran kararması</th>
               <th>Neden</th>
               <th />
             </tr>
@@ -38,7 +37,6 @@ export default function PlanPage() {
                 </td>
                 <td>{p.label}</td>
                 <td>{p.hours} saat</td>
-                <td>{p.dark ? `${p.dark} dk` : "kapalı"}</td>
                 <td className="muted">{p.reason}</td>
                 <td>
                   <form action={planCreateAction}>

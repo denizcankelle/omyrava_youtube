@@ -22,6 +22,13 @@ export const MUSIC_STYLES = {
   healing_432: { label: "432 Hz şifa ambiyansı (pad + koro)", en: "432 Hz Healing Ambient" },
   healing_528: { label: "528 Hz şifa ambiyansı (pad + koro)", en: "528 Hz Healing Ambient" },
   med_flute: { label: "Meditasyon flütü (alçak flüt + zemin)", en: "Meditation Flute" },
+  handpan: { label: "Handpan (yavaş, seyrek)", en: "Calm Handpan" },
+  harp: { label: "Arp (yavaş arpejler)", en: "Gentle Harp" },
+  oud_trio: { label: "Gitar, ud, tambur ve def (sakin)", en: "Guitar, Oud, Tanbur & Def" },
+  baglama_kaval: {
+    label: "Bağlama ve kaval (uzun hava, ağıt havası)",
+    en: "Baglama & Kaval – Anatolian Lament",
+  },
 } as const;
 
 /**
@@ -180,6 +187,27 @@ const SPECS: Record<MusicStyle, StyleSpec> = {
     roots: [2, 4, 7, 9],
     barsPerChord: [4],
   },
+  handpan: { tempo: [60, 60], modes: ["aeolian"], roots: [2], barsPerChord: [1] },
+  // Nihavend (minor) ve Huseyni'ye yakin (dorian) diziler; Re, La, Sol, Mi karar sesleri
+  oud_trio: {
+    tempo: [54, 62],
+    modes: ["aeolian", "dorian"],
+    roots: [2, 9, 7, 4],
+    barsPerChord: [2],
+  },
+  // Huseyni'ye yakin (dorian) ve Kurdi/minor (aeolian); karar sesleri La, Re, Mi, Sol
+  baglama_kaval: {
+    tempo: [54, 62],
+    modes: ["dorian", "aeolian"],
+    roots: [9, 2, 4, 7],
+    barsPerChord: [2],
+  },
+  harp: {
+    tempo: [52, 60],
+    modes: ["ionian", "ionian", "aeolian"],
+    roots: [0, 2, 5, 7, 9],
+    barsPerChord: [2],
+  },
 };
 
 /** Stile ozel enstruman degisiklikleri (GM program). */
@@ -192,6 +220,15 @@ const PROGRAM_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   dark_blues: { 0: 25, 1: 27, 6: 33, 8: 16 },
   // Zemin: sicak pad; flut: pan flut (yumusak, nefesli)
   med_flute: { 7: 75 },
+  // Kanal 0: orkestra arpi
+  harp: { 0: 46 },
+  // Gitar: naylon. Ud: naylon gitar, pes perdede cift tel (kanal 1 + hafif akortsuz kanal 2).
+  // Tambur: 12 telli gitar (banka 8; olaylarda banka secimi yapilir), cift telli ve parlak.
+  // Def: akortlu tom (kanal 5), yumusak ve pes; zil sesi yok.
+  oud_trio: { 0: 24, 1: 24, 2: 24, 5: 117, 7: 25 },
+  // Baglama: celik telli gitar (kanal 0 acik teller, 1 ezgi, 2 oktav ustu cift tel).
+  // Kaval: shakuhachi (nefesli, ucu acik kamis flut tinisi), kanal 7.
+  baglama_kaval: { 0: 25, 1: 25, 2: 25, 7: 77 },
 };
 const REVERB: Partial<Record<MusicStyle, number>> = {
   piano: 85,
@@ -214,6 +251,8 @@ export const STYLE_BANK: Partial<Record<MusicStyle, "generaluser">> = {
   lofi: "generaluser",
   strings: "generaluser",
   piano_violin: "generaluser",
+  oud_trio: "generaluser",
+  baglama_kaval: "generaluser",
 };
 
 const VOLUME_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
@@ -222,6 +261,9 @@ const VOLUME_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   healing_432: { 4: 58, 8: 96 },
   healing_528: { 4: 58, 8: 96 },
   med_flute: { 7: 70, 8: 84 },
+  harp: { 0: 100, 8: 60 },
+  oud_trio: { 0: 78, 1: 104, 2: 62, 5: 66, 7: 80, 8: 46 },
+  baglama_kaval: { 0: 70, 1: 90, 2: 44, 7: 88, 8: 46 },
 };
 
 class Key {
@@ -583,8 +625,359 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
   }
 
   // --- Tibet canaklari: nota olayi yok; ses toplamali sentezle uretilir (bowls.ts, music.ts) ---
-  if (style === "singing_bowls")
+  if (style === "singing_bowls" || style === "handpan")
     return { events: [], tempo, description: MUSIC_STYLES[style].label };
+
+  // --- Baglama ve kaval: Dogu / Guneydogu Anadolu uzun havasi, agit havasi ---
+  // Serbest ritim (olcu yok): once baglama tek basina acis yapar; sonra kaval aralarda uzun,
+  // inici cumlelerle "soyler", baglama cevap verir. Cumleler tiz perdeden uzun bir sesle baslar
+  // ve karara iner; aralarda sessizlik (nefes) vardir. Makamlar: Huseyni (ikinci derece koma
+  // pest, perde bukmeyle), Hicaz ve Kurdi. Vurmali yok.
+  // Not: ses bankasinda gercek baglama/kaval kaydi yok; celik telli gitar ve shakuhachi ile
+  // benzetilir.
+  if (style === "baglama_kaval") {
+    const MAKAMS = {
+      huseyni: { name: "Hüseyni", scale: [0, 2, 3, 5, 7, 9, 10], micro: 1 },
+      hicaz: { name: "Hicaz", scale: [0, 1, 4, 5, 7, 8, 10], micro: -1 },
+      kurdi: { name: "Kürdi", scale: [0, 1, 3, 5, 7, 8, 10], micro: -1 },
+    } as const;
+    const makam = MAKAMS[pick(["huseyni", "huseyni", "hicaz", "kurdi"] as const)];
+    const rootPc = pick(spec.roots);
+    const fit = (n: number, lo: number, hi: number) => {
+      while (n > hi) n -= 12;
+      while (n < lo) n += 12;
+      return n;
+    };
+    /** Derece -> MIDI (base: oktavin Do'su). */
+    const mk = (deg: number, base: number) => {
+      const oct = Math.floor(deg / 7);
+      return base + rootPc + makam.scale[((deg % 7) + 7) % 7] + 12 * oct;
+    };
+    /** Koma pest perde (Huseyni'nin segah perdesi): ~40 cent asagi. */
+    const microOf = (deg: number) => (((deg % 7) + 7) % 7 === makam.micro ? -1640 : 0);
+    const DRONE = CH.piano; // kanal 0: acik teller (bukulmez)
+    const SAZ = CH.violin; // kanal 1: baglama ezgisi
+    const SAZ2 = CH.cello; // kanal 2: oktav ustu cift tel
+    const KAVAL = CH.horn; // kanal 7
+    const DET = 110;
+    const karar = fit(mk(0, 48), 45, 56);
+    const besli = fit(mk(4, 48), 52, 63);
+    const bendSaz = (t: number, off: number) => {
+      events.push({ t, type: "bend", ch: SAZ, value: 8192 + off });
+      events.push({ t, type: "bend", ch: SAZ2, value: 8192 + DET + off });
+    };
+    bendSaz(0.002, 0);
+    /** Acik tellere yumusak bir tezene (karar + besli). */
+    const strum = (t: number, v: number) => {
+      note(DRONE, karar, t, 4.5, v);
+      note(DRONE, besli, t + 0.03, 4.5, v * 0.75);
+    };
+    /** Baglama ezgi notasi; uzun notalarda kisa, sonen bir tezene tekrari (tremolo). */
+    const sazNote = (deg: number, t: number, d: number, v: number) => {
+      const n = fit(mk(deg, 60), 57, 74);
+      bendSaz(Math.max(0, t - 0.012), microOf(deg));
+      const hit = (at: number, len: number, vel: number) => {
+        note(SAZ, n, at, len, vel);
+        if (n + 12 <= 76) note(SAZ2, n + 12, at + 0.006, len, vel * 0.5);
+      };
+      if (d > 1.3) {
+        const reps = 3;
+        for (let k = 0; k < reps; k++) hit(t + k * 0.17, 0.16, v * (1 - k * 0.12));
+        hit(t + reps * 0.17, d - reps * 0.17, v * 0.7);
+      } else hit(t, d * 1.3, v);
+    };
+    /** Baglama cumlesi: startDeg'den karara dogru iner; bitis zamanini dondurur. */
+    const sazPhrase = (t: number, startDeg: number, count: number, endDeg: number) => {
+      let deg = startDeg;
+      let at = t;
+      strum(at - 0.05, 38);
+      for (let i = 0; i < count; i++) {
+        const last = i === count - 1;
+        if (i > 0) deg += pick([-1, -1, -1, 1, -2, 0]);
+        deg = Math.max(0, Math.min(8, deg));
+        if (last) deg = endDeg;
+        const d = last ? between(1.8, 2.6) : pick([0.32, 0.32, 0.48, 0.64, 0.96]);
+        if (at + d > durationSec - 8) break;
+        sazNote(deg, at, d, last ? 48 : 52);
+        // Ara sira acik tele dokunus: baglamanin "dem" sesi
+        if (!last && r() < 0.22) note(DRONE, karar, at + d * 0.5, 2.5, 26);
+        at += d;
+      }
+      return at;
+    };
+    /** Kaval notasi: perde tabani (koma) + istenirse titreme. */
+    const kavalNote = (deg: number, t: number, d: number, v: number, vib: boolean) => {
+      const n = fit(mk(deg, 60), 57, 76);
+      const base = 8192 + microOf(deg);
+      events.push({ t: Math.max(0, t - 0.012), type: "bend", ch: KAVAL, value: base });
+      note(KAVAL, n, t, d, v, d > 1.2);
+      if (vib)
+        for (let x = 0.7; x < d - 0.1; x += 0.05) {
+          const depth = Math.min(1, (x - 0.7) / 1.0) * 170;
+          events.push({
+            t: t + x,
+            type: "bend",
+            ch: KAVAL,
+            value: Math.round(base + depth * Math.sin(2 * Math.PI * 4.4 * x)),
+          });
+        }
+    };
+    /** Uzun hava cumlesi: tizden uzun bir sesle girer, suslu inisle karara (ya da yarim karara) varir. */
+    const kavalPhrase = (t: number, endDeg: number) => {
+      let deg = pick([7, 7, 8, 6, 9]);
+      let at = t;
+      // Giris: uzun, titremeli "feryat" sesi
+      const cry = between(2.4, 3.8);
+      kavalNote(deg, at, cry * 0.97, 58, true);
+      at += cry;
+      const count = 4 + Math.floor(r() * 5);
+      for (let i = 0; i < count; i++) {
+        const last = i === count - 1;
+        deg += pick([-1, -1, -1, 1, -2]);
+        deg = Math.max(0, Math.min(9, deg));
+        if (last) deg = endDeg;
+        const d = last ? between(3.2, 4.6) : pick([0.3, 0.3, 0.45, 0.6, 0.9, 1.4]);
+        if (at + d > durationSec - 8) break;
+        // Carpma: ust komsudan cok kisa sus
+        if (!last && d >= 0.45 && r() < 0.35) {
+          kavalNote(deg + 1, at, 0.07, 44, false);
+          kavalNote(deg, at + 0.07, (d - 0.07) * 0.97, 56, false);
+        } else kavalNote(deg, at, d * 0.97, last ? 52 : 58, last || d > 1.2);
+        at += d;
+      }
+      return at;
+    };
+
+    // Zemin: cok hafif, kesintisiz karar sesi (dem)
+    for (let t0 = 0; t0 < durationSec - 4; t0 += 24)
+      note(CH.pad, karar, t0, Math.min(25, durationSec - 1 - t0), 28, true);
+
+    // 1) Acis: baglama tek basina, uc cumle (yarim karar, yarim karar, karar)
+    let tt = 0.6;
+    let phrases = 0;
+    for (const [start, end] of [
+      [4, 4],
+      [6, 2],
+      [7, 0],
+    ] as const) {
+      if (tt > durationSec - 20) break;
+      tt = sazPhrase(tt, start, 5 + Math.floor(r() * 4), end) + between(1.4, 2.6);
+      phrases++;
+    }
+    // 2) Kaval soyler, baglama cevap verir; aralarda nefes
+    let turn = 0;
+    while (tt < durationSec - 22) {
+      const half = turn % 2 === 0; // once yarim karar, sonra karar
+      const start = tt;
+      const end = kavalPhrase(tt, half ? pick([4, 3, 2]) : 0);
+      // Kaval soylerken baglama yalniz acik tellere seyrek dokunur
+      for (let s0 = start + 0.2; s0 < end - 1; s0 += between(3.2, 5)) strum(s0, 30);
+      tt = end + between(1.6, 3);
+      if (tt < durationSec - 14) {
+        tt = sazPhrase(
+          tt,
+          half ? pick([4, 5]) : pick([6, 7]),
+          5 + Math.floor(r() * 4),
+          half ? 4 : 0,
+        );
+        tt += between(2.2, 4);
+      }
+      turn++;
+      phrases += 2;
+    }
+    // 3) Karar: baglama ve kaval birlikte
+    strum(tt, 42);
+    sazNote(0, tt + 0.1, 3, 46);
+    kavalNote(0, tt + 0.5, Math.max(2, Math.min(5, durationSec - tt - 2)), 50, true);
+    events.sort((a, b) => a.t - b.t || order(a) - order(b));
+    return {
+      events,
+      tempo,
+      description: `${MUSIC_STYLES[style].label}, serbest ritim, ${phrases} cümle (${["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"][rootPc]} ${makam.name})`,
+    };
+  }
+
+  // --- Gitar, ud ve tambur: sakin Turk sazlari uclusu ---
+  // Gitar yavas kirik akorlarla eslik eder; ud pes perdede kisa, agir cumleler soyler (notaya
+  // alttan kayarak girer); tambur daha ustten, uzun notalarla cevap verir. Vurmali yok.
+  // Not: ses bankasinda gercek ud/tambur kaydi yok; naylon ve 12 telli gitarla benzetilir.
+  if (style === "oud_trio") {
+    const key = new Key(pick(spec.roots), pick(spec.modes));
+    const prog = pick(PROGRESSIONS[key.mode]);
+    const fit = (n: number, lo: number, hi: number) => {
+      while (n > hi) n -= 12;
+      while (n < lo) n += 12;
+      return n;
+    };
+    const OUD = CH.violin; // kanal 1
+    const OUD2 = CH.cello; // kanal 2: cift tel etkisi
+    const TAMBUR = CH.horn; // kanal 7
+    // Tambur: celik telli gitar (tek tel, temiz). Onceki 12 telli ses ve udun genis cift tel
+    // akortsuzlugu "akort bozuk" gibi duyuluyordu; artik cift tel farki ~3 cent ve iki tel
+    // notaya birlikte kayiyor (kayma sirasinda aralarinda yarim ton fark olusmuyor).
+    const DETUNE = 120; // ~3 cent
+    events.push({ t: 0.002, type: "bend", ch: OUD2, value: 8192 + DETUNE });
+    const slideIn = (t: number) => {
+      // Ceyrek-yarim ton alttan notaya kisa kayma (perdesiz sap hissi), iki telde birlikte
+      for (let i = 0; i <= 6; i++) {
+        const x = i / 6;
+        const off = Math.round(-2400 * (1 - x * x * (3 - 2 * x)));
+        const at = Math.max(0, t - 0.005 + x * 0.09);
+        events.push({ t: at, type: "bend", ch: OUD, value: 8192 + off });
+        events.push({ t: at, type: "bend", ch: OUD2, value: 8192 + DETUNE + off });
+      }
+    };
+    const oudNote = (n: number, t: number, d: number, v: number, slide: boolean) => {
+      if (slide) slideIn(t);
+      note(OUD, n, t, d, v);
+      note(OUD2, n, t + 0.008, d, v * 0.6);
+    };
+    let tt = 0.4;
+    let ci = 0;
+    let od = 2; // ud melodisinin derecesi
+    let td = 4; // tambur melodisinin derecesi
+    const step = beat / 2;
+    while (tt < durationSec - bar * 3) {
+      const deg = prog[ci % prog.length];
+      const triad = key.triad(deg);
+      const phase = ci % 4; // 0-1: ud soyler, 2: tambur cevap verir, 3: yalniz gitar (nefes)
+      // Zemin: cok hafif kok + besli
+      for (const d of [0, 4])
+        note(CH.pad, fit(key.note(d, 36), 45, 57), tt, bar * 2 + beat, 30, true);
+      // Gitar: pes kok + yavas kirik akor
+      const arp = [triad[0], triad[2], triad[1] + 7, triad[2]].map((d) =>
+        fit(key.note(d, 48), 50, 69),
+      );
+      for (let b = 0; b < 2; b++) {
+        note(CH.piano, fit(key.note(deg, 36), 40, 52), tt + b * bar + jitter(), bar * 0.95, 42);
+        arp.forEach((n, i) => {
+          if (i > 0 && r() < 0.15) return;
+          note(CH.piano, n, tt + b * bar + (i + 1) * beat * 0.75 + jitter(), beat * 1.6, 34);
+        });
+      }
+      // Def: yumusak duyek (dum tek . tek dum . tek .), geride. Giriste ve nefes akorunda susar;
+      // son vuruslar seyrelir ki ritim dayatmasin.
+      if (ci >= 2 && phase !== 3)
+        for (let b = 0; b < 2; b++)
+          [0, 1, 3, 4, 6].forEach((pos) => {
+            const dum = pos === 0 || pos === 4;
+            if (!dum && r() < 0.2) return;
+            note(
+              CH.drum,
+              dum ? 43 : 55,
+              tt + b * bar + pos * step + jitter(),
+              dum ? step * 1.5 : step * 0.8,
+              dum ? (pos === 0 ? 46 : 40) : 26,
+            );
+          });
+      if (phase < 2) {
+        // Ud cumlesi: 4–6 nota, adim adim, sonu akor sesinde uzun
+        const count = 4 + Math.floor(r() * 3);
+        let at = tt + pick([0, step, beat]);
+        for (let i = 0; i < count; i++) {
+          od += pick([-1, -1, 1, 1, -2, 2]);
+          od = Math.max(-2, Math.min(7, od));
+          const last = i === count - 1;
+          if (last) {
+            const targets = [triad[0], triad[1], triad[2]].map((d) => ((d % 7) + 7) % 7);
+            od = targets.sort((a, b) => Math.abs(a - od) - Math.abs(b - od))[0];
+          }
+          const dur = last ? beat * between(2.5, 3.5) : beat * pick([0.5, 1, 1, 1.5]);
+          if (at + dur > tt + bar * 2) break;
+          oudNote(
+            fit(key.note(od, 48), 45, 67),
+            at,
+            dur * 0.97,
+            last ? 60 : 66,
+            i === 0 && r() < 0.6,
+          );
+          at += dur;
+        }
+      } else if (phase === 2) {
+        // Tambur cevabi: 2–4 uzun nota, ust perdede ama E5'i gecmez
+        const count = 2 + Math.floor(r() * 3);
+        let at = tt + beat;
+        for (let i = 0; i < count; i++) {
+          td += pick([-1, 1, -2, 2, 1]);
+          td = Math.max(2, Math.min(9, td));
+          const last = i === count - 1;
+          const d = last ? pick([0, 4, 7]) : td;
+          const dur = beat * (last ? 3.5 : pick([1.5, 2, 2.5]));
+          if (at + dur > tt + bar * 2 + beat) break;
+          note(TAMBUR, fit(key.note(d, 60), 62, 76), at, dur * 0.97, last ? 46 : 50);
+          at += dur;
+        }
+      }
+      tt += bar * 2;
+      ci++;
+    }
+    // Karar: uc saz birlikte kok sesinde
+    note(CH.piano, fit(key.note(0, 36), 40, 52), tt, 6, 44);
+    oudNote(fit(key.note(0, 48), 45, 60), tt + 0.15, 6, 58, false);
+    note(TAMBUR, fit(key.note(4, 60), 62, 72), tt + 0.4, 5, 42);
+    events.sort((a, b) => a.t - b.t || order(a) - order(b));
+    return {
+      events,
+      tempo,
+      description: `${MUSIC_STYLES[style].label}, ${tempo} BPM, ${ci} akor (${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][key.root]} ${key.mode === "aeolian" ? "Nihavend" : "Hüseyni'ye yakın"})`,
+    };
+  }
+
+  // --- Arp: yavas, akici arpejler; her iki olcude bir akor. Sol el pes kok, sag el yukari-asagi
+  // kirik akor; cumle sonlarinda uzun nota ve nefes. Cok hafif pad zemini bosluklari doldurur.
+  if (style === "harp") {
+    const key = new Key(pick(spec.roots), pick(spec.modes));
+    const prog = pick(PROGRESSIONS[key.mode]);
+    const fit = (n: number, lo: number, hi: number) => {
+      while (n > hi) n -= 12;
+      while (n < lo) n += 12;
+      return n;
+    };
+    let tt = 0.3;
+    let ci = 0;
+    const step = beat / 2;
+    while (tt < durationSec - bar * 3) {
+      const deg = prog[ci % prog.length];
+      const triad = key.triad(deg);
+      const rest = ci % 4 === 3; // her dort akorda bir sakin akor (seyrek, uzun notalar)
+      // Zemin: cok hafif pad (kok + besli)
+      for (const d of [triad[0], triad[2]])
+        note(CH.pad, fit(key.note(d, 48), 55, 67), tt, bar * 2 + beat, 30, true);
+      // Sol el: pes kok, olcu basinda
+      note(CH.piano, fit(key.note(deg, 36), 43, 55), tt + jitter(), bar * 1.8, 44);
+      const tones = [triad[0], triad[1], triad[2], triad[0] + 7, triad[1] + 7].map((d) =>
+        fit(key.note(d, 60), 57, 76),
+      );
+      tones.sort((a, b) => a - b);
+      if (rest) {
+        // Yavas kirik akor ve uzun bitis
+        tones
+          .slice(0, 4)
+          .forEach((n, i) => note(CH.piano, n, tt + beat + i * beat * 0.75, bar, 40));
+      } else {
+        const up = [0, 1, 2, 3, 4, 3, 2, 1];
+        const pattern = r() < 0.5 ? up : [0, 2, 1, 3, 2, 4, 3, 1];
+        for (let b = 0; b < 2; b++)
+          pattern.forEach((pi, i) => {
+            if (i > 0 && r() < 0.18) return; // ara sira nota atla: mekanik olmasin
+            const n = tones[Math.min(pi, tones.length - 1)];
+            note(CH.piano, n, tt + b * bar + i * step + jitter(), step * 3, i === 0 ? 46 : 38);
+          });
+      }
+      tt += bar * 2;
+      ci++;
+      // Dizi bitince kisa nefes
+      if (ci % prog.length === 0) tt += bar * 0.5;
+    }
+    for (const [i, d] of key.triad(0).entries())
+      note(CH.piano, fit(key.note(d, 60), 57, 72), tt + i * beat * 0.6, 6, 40);
+    events.sort((a, b) => a.t - b.t || order(a) - order(b));
+    return {
+      events,
+      tempo,
+      description: `${MUSIC_STYLES[style].label}, ${tempo} BPM, ${ci} akor (${["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"][key.root]} ${key.mode})`,
+    };
+  }
 
   // --- Meditasyon: sifa ambiyansi (432/528) ve meditasyon flutu ---
   // Ortak zemin: cok yavas degisen sicak pad akorlari (ust uste binerek, bosluksuz) ve alt kok.
@@ -611,10 +1004,11 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
       const len = Math.min(chordLen, durationSec - 1 - tt);
       // Akor: ust uste binme icin biraz uzun tutulur
       for (const d of triad)
-        note(CH.pad, mid(key.note(d, 48), 50, 67), tt, len + bar * 0.6, flute ? 46 : 58, true);
+        note(CH.pad, mid(key.note(d, 48), 57, 72), tt, len + bar * 0.6, flute ? 46 : 58, true);
       // Alt kok (ve flutte besli): sabit zemin hissi
-      note(CH.pad, mid(key.note(flute ? 0 : deg, 36), 36, 47), tt, len + bar * 0.6, 50, true);
-      if (flute) note(CH.pad, mid(key.note(4, 36), 43, 54), tt, len + bar * 0.6, 40, true);
+      // (alt kok hafif ve cok pes degil: agir bas dinlemeyi yorar)
+      note(CH.pad, mid(key.note(flute ? 0 : deg, 36), 45, 56), tt, len + bar * 0.6, 30, true);
+      if (flute) note(CH.pad, mid(key.note(4, 36), 52, 63), tt, len + bar * 0.6, 28, true);
       // Sifa ambiyansi: cok hafif koro, her ikinci akorda
       if (!flute && ci % 2 === 1)
         for (const d of [triad[0], triad[2]])

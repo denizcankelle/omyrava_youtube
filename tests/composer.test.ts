@@ -4,7 +4,7 @@ import { MUSIC_STYLES, type MusicStyle, composeMusic } from "../src/lib/composer
 describe("besteci", () => {
   // singing_bowls nota olayi uretmez (toplamali sentez); tests/meditation.test.ts'te sinanir
   for (const style of (Object.keys(MUSIC_STYLES) as MusicStyle[]).filter(
-    (x) => x !== "singing_bowls",
+    (x) => x !== "singing_bowls" && x !== "handpan",
   )) {
     it(`${style}: belirleyici, sirali, sure icinde, notalar dogru acilip kapaniyor`, () => {
       const a = composeMusic(style, 777, 600);

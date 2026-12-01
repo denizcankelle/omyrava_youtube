@@ -28,10 +28,12 @@ export function RecordUploadForm({
   projectId,
   video,
   privacy,
+  short,
 }: {
   projectId: string;
   video?: string;
   privacy?: string;
+  short?: string;
 }) {
   const [state, action, pending] = useActionState<PublishFormState, FormData>(
     recordUploadAction,
@@ -47,6 +49,13 @@ export function RecordUploadForm({
         required
         defaultValue={video ?? ""}
         placeholder="https://youtu.be/xxxxxxxxxxx"
+      />
+      <label htmlFor="short">Shorts bağlantısı (paylaştıysan; istatistik eşleştirmesi için)</label>
+      <input
+        id="short"
+        name="short"
+        defaultValue={short ?? ""}
+        placeholder="https://youtube.com/shorts/xxxxxxxxxxx"
       />
       <div className="two">
         <div>

@@ -13,6 +13,7 @@ import { getConfig } from "../lib/config";
 import { COVER_MAX_BYTES, cleanCoverArgs } from "../lib/cover";
 import { audit } from "../lib/db";
 import {
+  enqueueJob,
   type Job,
   JobError,
   isCancelled,
@@ -20,9 +21,11 @@ import {
   setProgressScope,
   updateProgress,
 } from "../lib/jobs";
-import { categoryHashtags, suggestMetadata, withDarkScreen } from "../lib/metadata";
+import { categoryHashtags, stripClaimTags, suggestMetadata, withDarkScreen } from "../lib/metadata";
 import { getProject, projectOutputDir } from "../lib/projects";
 import {
+  latestFullRender,
+  metadataIssues,
   ensureMetadata,
   exportPackage,
   getMetadata,
@@ -315,6 +318,17 @@ export const autoProduce: JobHandler = async (ctx) => {
     },
     notes,
   };
+  // Dogrudan uretim: secim beklenmez, tam render + paket isi hemen kuyruga eklenir. Bu is
+  // tamamlandiktan sonra sirasi gelince calisir (kuyruk sirayla isler).
+  if ((JSON.parse(job.payload) as { direct?: boolean }).direct) {
+    enqueueJob(db, {
+      type: "auto_finalize",
+      projectId,
+      payload: { projectId, autoJobId: job.id, darkAfterMin: 0 },
+      maxAttempts: 2,
+    });
+    logJob(db, job.id, "info", "Doğrudan üretim: tam render kuyruğa eklendi.");
+  }
   return result;
 };
 
@@ -348,24 +362,57 @@ export const autoFinalize: JobHandler = async (ctx) => {
   // Secilen varyasyonun basligi/aciklamasi ve kapagi (varyasyonlar birbirinin uzerine yazmasin)
   if (r.meta) {
     const cur = getMetadata(db, projectId);
-    saveMetadata(db, projectId, { ...r.meta, playlist: cur?.playlist ?? undefined });
+    saveMetadata(db, projectId, {
+      ...r.meta,
+      tags: stripClaimTags(r.meta.tags),
+      playlist: cur?.playlist ?? undefined,
+    });
   }
   if (getAsset(db, r.thumbnailAssetId)) setThumbnail(db, projectId, r.thumbnailAssetId);
 
-  await step(
-    ctx,
-    "render_video",
-    {
-      projectId,
-      audioAssetId: r.audioAssetId,
-      visualAssetId: r.visualAssetId,
-      mode: "full",
-      motion: "none",
-      seamless: false,
-      darkAfterMin,
-    },
-    { from: 0, to: 0.9, label: "Tam render" },
-  );
+  // Metaveri hatasi varsa 20-30 dakikalik render'dan ONCE dur (eskiden paket asamasinda,
+  // render bittikten sonra ortaya cikiyordu).
+  const metaErrors = metadataIssues(db, projectId).filter((i) => i.level === "error");
+  if (metaErrors.length)
+    throw new JobError(
+      "META_INVALID",
+      `Metaveri hataları: ${metaErrors.map((e) => e.message).join("; ")}`,
+      false,
+    );
+
+  // Ayni ses ve goruntuyle bitmis, kalite kontrolunden gecmis bir tam render varsa yeniden
+  // uretme (or. onceki deneme paket asamasinda takildiysa): dogrudan pakete gec.
+  const prev = latestFullRender(db, projectId);
+  const prevOpts = prev?.options
+    ? (JSON.parse(prev.options) as {
+        audioAssetId?: string;
+        visualAssetId?: string;
+        darkAfterMin?: number;
+      })
+    : null;
+  const reuse =
+    prev &&
+    fs.existsSync(prev.output_path) &&
+    prevOpts?.audioAssetId === r.audioAssetId &&
+    prevOpts?.visualAssetId === r.visualAssetId &&
+    (prevOpts?.darkAfterMin ?? 0) === darkAfterMin;
+  if (reuse)
+    logJob(db, job.id, "info", "Bitmiş tam render bulundu; yeniden üretilmeden kullanılıyor.");
+  else
+    await step(
+      ctx,
+      "render_video",
+      {
+        projectId,
+        audioAssetId: r.audioAssetId,
+        visualAssetId: r.visualAssetId,
+        mode: "full",
+        motion: "none",
+        seamless: false,
+        darkAfterMin,
+      },
+      { from: 0, to: 0.9, label: "Tam render" },
+    );
   if (darkAfterMin > 0) {
     const meta = getMetadata(db, projectId);
     if (meta) {

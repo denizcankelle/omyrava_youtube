@@ -54,6 +54,34 @@ const TITLES: Record<string, Record<L, string>> = {
     en: "Calm Flute Meditation Music",
     tr: "Sakin Flüt Meditasyon Müziği",
   },
+  handpan: {
+    de: "Ruhige Handpan-Musik",
+    es: "Handpan tranquilo",
+    pt: "Handpan calmo",
+    en: "Calm Handpan Music",
+    tr: "Sakin Handpan Müziği",
+  },
+  harp: {
+    de: "Sanfte Harfenmusik zum Einschlafen",
+    es: "Arpa suave para dormir",
+    pt: "Harpa suave para dormir",
+    en: "Gentle Harp Music for Sleep",
+    tr: "Uyku İçin Sakin Arp Müziği",
+  },
+  oud_trio: {
+    de: "Ruhige türkische Instrumentalmusik – Gitarre, Oud & Tanbur",
+    es: "Música turca instrumental tranquila – guitarra, laúd y tanbur",
+    pt: "Música turca instrumental calma – violão, oud e tanbur",
+    en: "Calm Turkish Instrumental – Guitar, Oud & Tanbur",
+    tr: "Sakin Enstrümantal – Gitar, Ud ve Tambur",
+  },
+  baglama_kaval: {
+    de: "Ruhige anatolische Instrumentalmusik – Baglama & Kaval",
+    es: "Música anatolia instrumental tranquila – baglama y kaval",
+    pt: "Música anatólia instrumental calma – baglama e kaval",
+    en: "Anatolian Lament – Baglama & Kaval",
+    tr: "Bağlama ve Kaval – Uzun Hava",
+  },
   cosmic: {
     de: "Kosmische Schlafmusik",
     es: "Música cósmica para dormir",
@@ -125,6 +153,8 @@ const SLEEP = new Set([
   "healing_432",
   "healing_528",
   "med_flute",
+  "handpan",
+  "harp",
 ]);
 
 function hours(sec: number, l: L): string {

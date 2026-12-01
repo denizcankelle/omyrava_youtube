@@ -20,7 +20,11 @@ export type MasterCategory =
   | "singing_bowls"
   | "healing_432"
   | "healing_528"
-  | "med_flute";
+  | "med_flute"
+  | "handpan"
+  | "harp"
+  | "oud_trio"
+  | "baglama_kaval";
 
 const BASE_PRE = [
   "highpass=f=30",
@@ -61,6 +65,23 @@ const TONE: Record<MasterCategory, string[]> = {
   healing_432: ["highshelf=f=4500:g=-4", "lowpass=f=7000"],
   healing_528: ["highshelf=f=4500:g=-4", "lowpass=f=7000"],
   med_flute: ["equalizer=f=3000:t=o:w=1.4:g=-4", "highshelf=f=5000:g=-5", "lowpass=f=7000"],
+  // Handpan: metalik ust tinilar yumusatilir; arp: tel cimbizi (3 kHz) alinir
+  handpan: ["equalizer=f=2500:t=o:w=1.4:g=-3", "highshelf=f=4500:g=-5", "lowpass=f=7000"],
+  harp: ["equalizer=f=3000:t=o:w=1.4:g=-4", "highshelf=f=4500:g=-5", "lowpass=f=7500"],
+  // Telli sazlar: mizrap citirtisi (3 kHz) ve tel parlakligi yumusatilir, govde sicak kalir
+  // (fazla kesim sesi bogup "kalitesiz" duyuruyordu: hafif tutulur; sinir asilirsa rahatlik
+  // denetimi zaten yumusatir)
+  oud_trio: [
+    "equalizer=f=3200:t=o:w=1.4:g=-2",
+    "highshelf=f=7000:g=-2",
+    "equalizer=f=220:t=q:w=1:g=1",
+  ],
+  // Baglama mizrabi ve kaval nefesi hafifce yumusatilir
+  baglama_kaval: [
+    "equalizer=f=3200:t=o:w=1.4:g=-3",
+    "highshelf=f=6500:g=-3",
+    "equalizer=f=220:t=q:w=1:g=1",
+  ],
   nordic: ["highshelf=f=6000:g=-4", "equalizer=f=3200:t=o:w=1.4:g=-3"],
 };
 

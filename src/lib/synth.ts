@@ -95,19 +95,32 @@ export interface SynthPlan {
 
 /** Kanal basina ses ifadesi (aevalsrc). */
 function padExpr(r: () => number, detune: number) {
-  const root = pick(r, [45, 47, 48, 50, 52, 53, 55]);
+  // Orta perde (La3–Sol4): eskiden bir oktav asagidaydi ve neredeyse tum enerji 200 Hz'in
+  // altinda toplaniyordu (agir, vuran bas). Akor sesleri 196–523 Hz arasina katlanir.
+  const root = pick(r, [57, 59, 60, 62, 64, 65, 67]);
   const prog = pick(r, PROGRESSIONS);
   const period = Math.round(between(r, 45, 90));
+  const fold = (m: number) => {
+    while (m < 55) m += 12;
+    while (m > 72) m -= 12;
+    return m;
+  };
   const terms: string[] = [];
   prog.chords.forEach((chord, k) => {
     const env = `0.5*(1-cos(2*PI*t/${period}-${f3((2 * Math.PI * k) / prog.chords.length)}))`;
     for (const iv of chord) {
-      const f = hz(root + iv) * detune;
-      terms.push(`${env}*(sin(2*PI*${f3(f)}*t)+0.15*sin(4*PI*${f3(f)}*t))`);
+      const f = hz(fold(root + iv)) * detune;
+      // Ust harmonikler: kucuk hoparlorde de duyulur, sicaklik bas yerine tinidan gelir
+      terms.push(
+        `${env}*(sin(2*PI*${f3(f)}*t)+0.25*sin(4*PI*${f3(f)}*t)+0.08*sin(6*PI*${f3(f)}*t))`,
+      );
     }
   });
+  // Cok hafif alt kok (bir oktav asagi): zemin hissi verir ama one cikmaz
+  const low = hz(fold(root) - 12) * detune;
+  terms.push(`0.35*sin(2*PI*${f3(low)}*t)`);
   return {
-    expr: `0.06*(${terms.join("+")})`,
+    expr: `0.05*(${terms.join("+")})`,
     info: `${noteName(root)} ${prog.name}, ${period} sn döngü`,
   };
 }

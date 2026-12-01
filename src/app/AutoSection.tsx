@@ -90,27 +90,22 @@ function StartButtons({ projectId, again }: { projectId: string; again?: boolean
           {again ? "Tek yeni varyasyon" : "Tek seferde hazırla"}
         </button>
       </form>
+      <form action={autoProduceAction}>
+        <input type="hidden" name="projectId" value={projectId} />
+        <input type="hidden" name="direct" value="1" />
+        <button type="submit" className="ghost">
+          Seçim beklemeden tam videoyu üret (kuyruğa ekle)
+        </button>
+      </form>
     </div>
   );
 }
 
 function FinalizeForm({ project, autoJobId }: { project: Project; autoJobId: string }) {
-  const darkOff = ["lofi", "piano_violin", "strings", "dark_blues", "nordic"].includes(
-    project.category,
-  );
   return (
     <form action={autoFinalizeAction}>
       <input type="hidden" name="projectId" value={project.id} />
       <input type="hidden" name="autoJobId" value={autoJobId} />
-      <label htmlFor={`dark-${autoJobId}`}>Ekran kararması (uyku için)</label>
-      <select id={`dark-${autoJobId}`} name="darkAfterMin" defaultValue={darkOff ? "0" : "20"}>
-        <option value="0">Kapalı (görüntü hep açık)</option>
-        {[10, 15, 20, 30, 45, 60].map((m) => (
-          <option key={m} value={m}>
-            {m} dakika sonra kararsın
-          </option>
-        ))}
-      </select>
       <button type="submit">Bunu seç: tam render + yükleme paketi</button>
     </form>
   );
@@ -185,6 +180,11 @@ export function AutoSection({ db, project }: { db: DB; project: Project }) {
           başlığı/açıklaması hazırlanır. Önerilen yol: <strong>3 varyasyon</strong> üret, dinleyip
           en iyisini seç. İnsan seçimi hem kaliteyi artırır hem YouTube&apos;un seri üretim kuralına
           karşı en iyi korumadır.
+        </p>
+        <p className="muted">
+          Başında beklemek istemiyorsan “Seçim beklemeden tam videoyu üret” düğmesi önizlemeyi ve
+          tam videoyu arka arkaya hazırlar. Birkaç projede bu düğmeye basarsan hepsi kuyruğa girer
+          ve sırayla üretilir.
         </p>
         <StartButtons projectId={project.id} />
       </section>
@@ -279,6 +279,7 @@ export function AutoSection({ db, project }: { db: DB; project: Project }) {
                   projectId={project.id}
                   video={pub?.youtube_video_id ?? undefined}
                   privacy={pub?.privacy}
+                  short={pub?.short_video_id ?? undefined}
                 />
               ) : (
                 <span className="muted"> (önce onayla)</span>

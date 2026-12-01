@@ -18,7 +18,11 @@ type Category =
   | "singing_bowls"
   | "healing_432"
   | "healing_528"
-  | "med_flute";
+  | "med_flute"
+  | "handpan"
+  | "harp"
+  | "oud_trio"
+  | "baglama_kaval";
 
 export interface Recipe {
   /** Uretilecek ses parcalari (her biri farkli seed): sentez sesi veya besteci muzigi. */
@@ -88,6 +92,33 @@ export const RECIPES: Record<Category, Recipe> = {
     visual: "mist",
     metaCategory: "med_flute",
     thumb: { en: "MEDITATION FLUTE", tr: "MEDİTASYON FLÜTÜ" },
+  },
+  handpan: {
+    tracks: music("handpan", 3),
+    visual: "mist",
+    metaCategory: "handpan",
+    thumb: { en: "CALM HANDPAN", tr: "SAKİN HANDPAN" },
+  },
+  harp: {
+    tracks: music("harp", 3),
+    visual: "starry_sky",
+    metaCategory: "harp",
+    thumb: { en: "GENTLE HARP", tr: "SAKİN ARP" },
+  },
+  oud_trio: {
+    // Uc saz, vurmali yok; 10'ar dakikalik parcalar yumusak gecisle baglanir
+    tracks: music("oud_trio", 4, 10),
+    crossfadeSec: 8,
+    visual: "night_sky",
+    metaCategory: "oud_trio",
+    thumb: { en: "OUD & TANBUR", tr: "UD & TAMBUR" },
+  },
+  baglama_kaval: {
+    tracks: music("baglama_kaval", 4, 10),
+    crossfadeSec: 8,
+    visual: "mist",
+    metaCategory: "baglama_kaval",
+    thumb: { en: "BAGLAMA & KAVAL", tr: "BAĞLAMA & KAVAL" },
   },
   cosmic: {
     tracks: [...music("deep_sleep", 2), ...rep("drone", 1)],

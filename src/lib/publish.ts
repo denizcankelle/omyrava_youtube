@@ -37,6 +37,8 @@ export interface RenderRow {
   duration_sec: number | null;
   size_bytes: number | null;
   qa_status: string;
+  /** Render secenekleri (JSON): audioAssetId, visualAssetId, darkAfterMin... */
+  options: string | null;
   created_at: string;
 }
 
@@ -44,6 +46,8 @@ export interface Publication {
   id: string;
   project_id: string;
   youtube_video_id: string | null;
+  /** Paylasilan Shorts videosunun kimligi (istege bagli). */
+  short_video_id: string | null;
   url: string | null;
   privacy: "private" | "unlisted" | "public";
   scheduled_at: string | null;
@@ -298,6 +302,8 @@ export function recordUpload(
     privacy: "private" | "unlisted" | "public";
     scheduledAt?: string | null;
     notes?: string;
+    /** Shorts baglantisi (istege bagli); bos birakilirsa onceki deger korunur. */
+    short?: string;
   },
 ): Publication {
   const project = getProject(db, projectId);
@@ -306,6 +312,11 @@ export function recordUpload(
     throw new PublishError("Önce projeyi onayla (durum: Onaylandı)");
   const videoId = parseYoutubeId(input.video);
   if (!videoId) throw new PublishError("Geçerli bir YouTube bağlantısı veya video kimliği gir");
+  const shortRaw = input.short?.trim();
+  const shortId = shortRaw ? parseYoutubeId(shortRaw) : null;
+  if (shortRaw && !shortId) throw new PublishError("Shorts bağlantısı geçersiz");
+  if (shortId && shortId === videoId)
+    throw new PublishError("Shorts bağlantısı uzun videonun bağlantısıyla aynı olamaz");
   let scheduled: string | null = null;
   if (input.scheduledAt) {
     const d = new Date(input.scheduledAt);
@@ -352,7 +363,12 @@ export function recordUpload(
       status === "published" ? nowIso() : null,
     );
   }
-  audit(db, "publication.record", "project", projectId, { videoId, status });
+  if (shortId)
+    db.prepare("UPDATE publications SET short_video_id = ? WHERE project_id = ?").run(
+      shortId,
+      projectId,
+    );
+  audit(db, "publication.record", "project", projectId, { videoId, status, shortId });
 
   // Proje durumunu ilerlet: approved -> uploaded -> scheduled/published
   if (project.status === "approved") setProjectStatus(db, projectId, "uploaded");

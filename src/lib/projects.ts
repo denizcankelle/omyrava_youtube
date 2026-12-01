@@ -21,6 +21,10 @@ export const CATEGORIES = {
   healing_432: "432 Hz Healing",
   healing_528: "528 Hz Healing",
   med_flute: "Meditation Flute",
+  handpan: "Handpan",
+  harp: "Harp",
+  oud_trio: "Guitar, Oud & Tanbur",
+  baglama_kaval: "Baglama & Kaval",
 } as const;
 
 /** Kullanimdan kalkan turler: eski projeler acilir ama yenisi olusturulamaz. */

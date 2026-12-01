@@ -39,7 +39,7 @@ describe("tam otomatik akis (FFmpeg ile)", () => {
     enqueueJob(db, {
       type: "auto_produce",
       projectId: p.id,
-      payload: { projectId: p.id, trackMinutes: 0.5 },
+      payload: { projectId: p.id, trackMinutes: 0.5, direct: true },
       maxAttempts: 1,
     });
     const { job, r } = await run();
@@ -60,11 +60,11 @@ describe("tam otomatik akis (FFmpeg ile)", () => {
     expect(metadataIssues(db, p.id).filter((i) => i.level === "error")).toEqual([]);
     expect(listAssets(db, p.id).length).toBeGreaterThanOrEqual(7);
 
-    enqueueJob(db, {
-      type: "auto_finalize",
-      projectId: p.id,
-      payload: { projectId: p.id, autoJobId: job.id },
-    });
+    // "Secim beklemeden" (direct): tam render isi kendiliginden kuyruga eklenmis olmali
+    const queued = db
+      .prepare("SELECT type, status FROM jobs WHERE project_id = ? AND status = 'queued'")
+      .all(p.id);
+    expect(queued).toEqual([{ type: "auto_finalize", status: "queued" }]);
     const fin = await run();
     expect(fs.existsSync(path.join(fin.r.packageDir as string, "baslik-aciklama.txt"))).toBe(true);
     expect(fs.existsSync(path.join(fin.r.packageDir as string, "kapak.jpg"))).toBe(true);
@@ -82,6 +82,26 @@ describe("tam otomatik akis (FFmpeg ile)", () => {
     ).toMatch(/#shorts/);
     expect(getProject(db, p.id)!.status).toBe("ready");
     expect(approvalBlockers(db, p.id)).toEqual([]);
+    // Ayni secimle yeniden "tam render" istenirse bitmis video yeniden uretilmez
+    const before = (
+      db.prepare("SELECT COUNT(*) AS n FROM renders WHERE profile LIKE 'full_%'").get() as {
+        n: number;
+      }
+    ).n;
+    enqueueJob(db, {
+      type: "auto_finalize",
+      projectId: p.id,
+      payload: { projectId: p.id, autoJobId: job.id },
+    });
+    const again = await run();
+    expect(again.r.packageDir).toBe(fin.r.packageDir);
+    expect(
+      (
+        db.prepare("SELECT COUNT(*) AS n FROM renders WHERE profile LIKE 'full_%'").get() as {
+          n: number;
+        }
+      ).n,
+    ).toBe(before);
     fs.rmSync(dir, { recursive: true, force: true });
-  }, 400_000);
+  }, 580_000);
 });

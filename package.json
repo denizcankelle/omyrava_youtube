@@ -10,6 +10,7 @@
     "dev": "next dev -H 127.0.0.1",
     "worker": "tsx src/worker/index.ts",
     "dev:all": "node scripts/dev-all.mjs",
+    "start:all": "node scripts/dev-all.mjs --prod",
     "migrate": "tsx scripts/migrate.ts",
     "build": "next build",
     "start": "next start -H 127.0.0.1",

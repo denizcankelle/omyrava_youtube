@@ -4,6 +4,7 @@ import "./globals.css";
 import { getConfig } from "@/lib/config";
 import { findFfmpeg } from "@/lib/ffmpeg";
 import { heartbeatAge } from "@/lib/heartbeat";
+import { AutoRefresh } from "./AutoRefresh";
 
 export const metadata: Metadata = {
   title: "Omyrava Studio",
@@ -44,10 +45,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 function WorkerBanner() {
   const age = heartbeatAge(getConfig().dataDir);
   if (age !== null && age < 20_000) return null;
+  // Uyari gorunurken sayfa kendini yeniler: worker panelden birkac saniye sonra hazir olur,
+  // hazir olunca uyari kendiliginden kaybolur.
   return (
     <div className="alert">
-      Arka plan işçisi (worker) çalışmıyor; üretim işleri sırada bekliyor. DURDUR.bat, ardından
-      BASLAT.bat ile yeniden başlat. Sorun sürerse BASLAT penceresindeki son satırları gönder.
+      <AutoRefresh active ms={3000} />
+      Arka plan işçisi (worker) henüz hazır değil; açılışta birkaç saniye sürebilir, bu yazı
+      kendiliğinden kaybolur. Bir dakikadan uzun sürerse DURDUR.bat, ardından BASLAT.bat ile yeniden
+      başlat ve BASLAT penceresindeki son satırları gönder.
     </div>
   );
 }

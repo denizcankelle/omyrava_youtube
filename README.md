@@ -270,6 +270,20 @@ output/          hazır videolar (otomatik oluşur)
 Gruplar: uyku (deep sleep, rain, ocean), piyano, nordic viking, dark blues ve lofi.
 Var olanlar atlanır; yarıda kalırsa tekrar çalıştırmak kaldığı yerden devam eder.
 
+## İstatistikleri içe aktarma
+
+Kanal panosu › "Otomatik içe aktarma": YouTube Studio › Analytics › Gelişmiş mod › "Video"
+sekmesi › "Tüm zamanlar" › indirme oku › "Virgülle ayrılmış değerler (.csv)". İnen zip dosyası
+açılmadan panele verilir. Uzun videolar ve Shorts, proje sayfasında kayıtlı YouTube ve Shorts
+bağlantılarına göre eşleştirilir. Shorts rakamları ayrı toplanır; tür ve sahne tabloları uzun
+videolara göredir.
+
+## Siyah (komut) penceresi
+
+`BASLAT.bat` paneli önce derler (yarım dakika kadar), sonra başlatır. Açılan siyah pencere
+programın kendisidir ve **açık kalmalıdır**; küçültülebilir. Kapatılırsa panel ve worker durur.
+Panel derlenmiş kipte çalışır (dosya izleme ve sürekli sayfa yenileme yok).
+
 ## Çözünürlük ve kapak
 
 Yeni projeler varsayılan olarak **2K (2560×1440)** üretilir (4K ve 1080p seçilebilir).

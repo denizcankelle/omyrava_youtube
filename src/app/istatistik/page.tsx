@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { type Row, summarize } from "@/lib/stats";
+import { StatsImportForm } from "../StatsImportForm";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,20 @@ export default function StatsPage() {
           <strong>{s.totals.views.toLocaleString("tr-TR")}</strong> görüntülenme ·{" "}
           <strong>{s.totals.watchHours.toFixed(0)}</strong> saat izlenme
         </p>
-        <h3>Öneriler</h3>
+        <p>
+          Shorts: <strong>{s.shorts.videos}</strong> video ·{" "}
+          <strong>{s.shorts.views.toLocaleString("tr-TR")}</strong> görüntülenme ·{" "}
+          <strong>{s.shorts.subscribers}</strong> abone
+        </p>
+        <h3>Otomatik içe aktarma</h3>
+        <p className="muted">
+          YouTube Studio › Analytics › Gelişmiş mod › üstte “Video” sekmesi › tarih “Tüm zamanlar” ›
+          sağ üstteki indirme oku › “Virgülle ayrılmış değerler (.csv)”. İnen zip dosyasını açmadan
+          buraya ver. Uzun videolar ve Shorts, proje sayfasında kayıtlı bağlantılarına göre
+          eşleştirilir; haftada bir yapman yeterli.
+        </p>
+        <StatsImportForm />
+        <h3 style={{ marginTop: 20 }}>Öneriler</h3>
         <ul>
           {s.advice.map((a, i) => (
             <li key={i}>{a}</li>

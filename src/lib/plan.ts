@@ -18,6 +18,8 @@ const ROTATION: Category[] = [
   "healing_432",
   "ocean",
   "med_flute",
+  "harp",
+  "handpan",
   "piano_violin",
   "healing_528",
   "nordic",
@@ -26,23 +28,30 @@ const ROTATION: Category[] = [
 ];
 const UPLOAD_DAYS = [2, 4, 6]; // Sali, Persembe, Cumartesi
 
-/** Ture gore onerilen sure (saat) ve ekran kararmasi (dk). */
+/**
+ * Ture gore onerilen sure (saat). Ekran kararmasi kullanicinin istegiyle kapatildi (01.12):
+ * dark hep 0; alan eski kayitlar ve testler icin duruyor.
+ */
 export const CATEGORY_DEFAULTS: Record<Category, { hours: 1 | 3 | 8 | 10; dark: number }> = {
-  deep_sleep: { hours: 8, dark: 20 },
-  rain: { hours: 8, dark: 20 },
-  meditation: { hours: 8, dark: 20 },
-  cosmic: { hours: 8, dark: 20 },
-  piano: { hours: 8, dark: 20 },
+  deep_sleep: { hours: 8, dark: 0 },
+  rain: { hours: 8, dark: 0 },
+  meditation: { hours: 8, dark: 0 },
+  cosmic: { hours: 8, dark: 0 },
+  piano: { hours: 8, dark: 0 },
   piano_violin: { hours: 3, dark: 0 },
   nordic: { hours: 3, dark: 0 },
   strings: { hours: 3, dark: 0 },
-  ocean: { hours: 8, dark: 20 },
+  ocean: { hours: 8, dark: 0 },
   lofi: { hours: 3, dark: 0 },
   dark_blues: { hours: 1, dark: 0 },
-  singing_bowls: { hours: 8, dark: 20 },
-  healing_432: { hours: 8, dark: 20 },
-  healing_528: { hours: 8, dark: 20 },
-  med_flute: { hours: 8, dark: 20 },
+  singing_bowls: { hours: 8, dark: 0 },
+  healing_432: { hours: 8, dark: 0 },
+  healing_528: { hours: 8, dark: 0 },
+  med_flute: { hours: 8, dark: 0 },
+  handpan: { hours: 8, dark: 0 },
+  harp: { hours: 8, dark: 0 },
+  oud_trio: { hours: 3, dark: 0 },
+  baglama_kaval: { hours: 3, dark: 0 },
 };
 
 export interface PlanItem {

@@ -164,6 +164,7 @@ export function PublishSection({ db, project }: { db: DB; project: Project }) {
               projectId={project.id}
               video={pub?.youtube_video_id ?? undefined}
               privacy={pub?.privacy}
+              short={pub?.short_video_id ?? undefined}
             />
           ) : (
             <p className="muted">

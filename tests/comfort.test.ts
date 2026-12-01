@@ -25,7 +25,22 @@ describe("ses rahatlik denetimi", () => {
     ].join("\n");
     expect(parseComfort(err)).toEqual({ full: -19.9, presence: -21.6, air: -32.2 });
     expect(parseComfort("bos")).toBeNull();
-    expect(comfortGraph("highpass=f=30")).toContain("[0:a]highpass=f=30,asplit=3");
+    expect(comfortGraph("highpass=f=30")).toContain("[0:a]highpass=f=30,asplit=4");
+  });
+
+  it("agir bas olculur ve kesilir", () => {
+    const err = [1, 4, 6, 8]
+      .map(
+        (n, i) =>
+          `[Parsed_volumedetect_${n} @ 0x${i}] mean_volume: ${[-20, -45, -60, -22.7][i]} dB`,
+      )
+      .join("\n");
+    const m = parseComfort(err)!;
+    expect(m.bass).toBeCloseTo(-2.7, 1);
+    expect(evaluateComfort(m, "sleep").ok).toBe(false);
+    expect(comfortFix(m, "sleep").some((f) => f.startsWith("bass=g=-"))).toBe(true);
+    expect(comfortFix({ ...m, bass: -9 }, "sleep")).toEqual([]);
+    expect(comfortGraph()).toContain("lowpass=f=200");
   });
 
   it("sinirdaysa dokunmaz, asarsa yumusatici EQ onerir", () => {

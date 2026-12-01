@@ -20,7 +20,11 @@ type Category =
   | "singing_bowls"
   | "healing_432"
   | "healing_528"
-  | "med_flute";
+  | "med_flute"
+  | "handpan"
+  | "harp"
+  | "oud_trio"
+  | "baglama_kaval";
 
 export const YT_LIMITS = {
   title: 100,
@@ -116,7 +120,7 @@ const CAT: Record<
         "tibetan singing bowls",
         "sound bath",
         "meditation music",
-        "sound healing",
+        "sound meditation",
         "relaxing music",
       ],
       hashtags: ["#singingbowls", "#soundbath", "#meditationmusic"],
@@ -188,6 +192,97 @@ const CAT: Record<
       noun: "sıcak bir zemin üzerinde yavaş ve nefesli flüt ezgileri",
       tags: ["flüt meditasyon", "meditasyon flütü", "rahatlatıcı flüt", "yoga müziği"],
       hashtags: ["#flütmeditasyon", "#meditasyonmüziği", "#yogamüziği"],
+    },
+  },
+  handpan: {
+    en: {
+      title: "Calm Handpan Music for Meditation & Sleep",
+      noun: "slow, sparse handpan melodies with long pauses",
+      tags: [
+        "handpan music",
+        "handpan meditation",
+        "hang drum",
+        "meditation music",
+        "yoga music",
+        "relaxing music",
+      ],
+      hashtags: ["#handpan", "#meditationmusic", "#relaxingmusic"],
+    },
+    tr: {
+      title: "Meditasyon ve Uyku İçin Sakin Handpan",
+      noun: "uzun aralıklı, yavaş ve seyrek handpan ezgileri",
+      tags: ["handpan müziği", "handpan meditasyon", "meditasyon müziği", "yoga müziği"],
+      hashtags: ["#handpan", "#meditasyonmüziği", "#rahatlama"],
+    },
+  },
+  harp: {
+    en: {
+      title: "Gentle Harp Music for Sleep",
+      noun: "slow, flowing harp arpeggios",
+      tags: [
+        "harp music",
+        "relaxing harp",
+        "sleep music",
+        "calm instrumental",
+        "peaceful music",
+        "harp for sleep",
+      ],
+      hashtags: ["#harpmusic", "#sleepmusic", "#relaxingmusic"],
+    },
+    tr: {
+      title: "Uyku İçin Sakin Arp Müziği",
+      noun: "yavaş ve akıcı arp arpejleri",
+      tags: ["arp müziği", "rahatlatıcı arp", "uyku müziği", "sakin enstrümantal"],
+      hashtags: ["#arpmüziği", "#uykumüziği", "#rahatlatıcımüzik"],
+    },
+  },
+  oud_trio: {
+    en: {
+      title: "Calm Turkish Instrumental – Guitar, Oud & Tanbur",
+      noun: "slow, peaceful Turkish instrumental music for guitar, oud, tanbur and soft frame drum",
+      tags: [
+        "oud music",
+        "turkish instrumental",
+        "tanbur",
+        "relaxing oud",
+        "middle eastern relaxing music",
+        "calm guitar",
+      ],
+      hashtags: ["#oud", "#turkishmusic", "#relaxingmusic"],
+    },
+    tr: {
+      title: "Sakin Enstrümantal – Gitar, Ud ve Tambur",
+      noun: "gitar, ud, tambur ve yumuşak def için yavaş ve huzurlu enstrümantal müzik",
+      tags: [
+        "ud müziği",
+        "tambur",
+        "def",
+        "enstrümantal türk müziği",
+        "dinlendirici ud",
+        "sakin gitar",
+      ],
+      hashtags: ["#ud", "#tambur", "#dinlendiricimüzik"],
+    },
+  },
+  baglama_kaval: {
+    en: {
+      title: "Anatolian Lament – Baglama & Kaval (Uzun Hava)",
+      noun: "slow, free-rhythm Anatolian laments for baglama (saz) and kaval flute, in the uzun hava tradition of eastern Anatolia",
+      tags: [
+        "baglama music",
+        "saz music",
+        "kaval",
+        "anatolian music",
+        "turkish instrumental",
+        "relaxing turkish music",
+      ],
+      hashtags: ["#baglama", "#kaval", "#turkishmusic"],
+    },
+    tr: {
+      title: "Bağlama ve Kaval – Uzun Hava, Ağıt Havası",
+      noun: "Doğu ve Güneydoğu Anadolu uzun havaları tadında, serbest ritimli bağlama ve kaval ezgileri",
+      tags: ["bağlama", "kaval", "uzun hava", "ağıt", "enstrümantal türkü", "anadolu ezgileri"],
+      hashtags: ["#bağlama", "#kaval", "#dinlendiricimüzik"],
     },
   },
   cosmic: {
@@ -447,6 +542,11 @@ export interface MetaIssue {
   level: "warn" | "error";
   field: "title" | "description" | "tags";
   message: string;
+}
+
+/** Tedavi/iddia kalibina takilan etiketleri ayiklar (eski kayitlardaki hatali etiketler icin). */
+export function stripClaimTags(tags: string[]): string[] {
+  return tags.filter((t) => !CLAIM_PATTERNS.some((p) => p.level !== "warn" && p.re.test(t)));
 }
 
 export function validateMetadata(m: {

@@ -35,6 +35,8 @@ export const statSchema = z.object({
     z.number().int().optional(),
   ),
   notes: z.string().max(500).optional(),
+  /** video = uzun video (varsayilan), short = Shorts */
+  kind: z.enum(["video", "short"]).optional(),
 });
 export type StatInput = z.infer<typeof statSchema>;
 
@@ -48,6 +50,7 @@ export interface VideoStat {
   ctr: number | null;
   subscribers_gained: number | null;
   notes: string | null;
+  kind: "video" | "short";
 }
 
 export function addStat(db: DB, input: StatInput): VideoStat {
@@ -55,7 +58,7 @@ export function addStat(db: DB, input: StatInput): VideoStat {
   const at = input.recordedAt ? new Date(input.recordedAt) : new Date();
   db.prepare(
     `INSERT INTO video_stats (id, project_id, recorded_at, views, watch_hours, avg_view_sec, ctr,
-       subscribers_gained, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       subscribers_gained, notes, kind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     id,
     input.projectId,
@@ -66,6 +69,7 @@ export function addStat(db: DB, input: StatInput): VideoStat {
     input.ctr ?? null,
     input.subscribers ?? null,
     input.notes?.trim() || null,
+    input.kind ?? "video",
   );
   return db.prepare("SELECT * FROM video_stats WHERE id = ?").get(id) as unknown as VideoStat;
 }
@@ -103,6 +107,8 @@ export interface Row {
 
 export interface Summary {
   totals: { videos: number; views: number; watchHours: number };
+  /** Shorts toplamlari (tur/sahne tablolarina katilmaz; onlar uzun videolara goredir). */
+  shorts: { videos: number; views: number; subscribers: number };
   byCategory: Row[];
   byScene: Row[];
   advice: string[];
@@ -113,7 +119,8 @@ export function summarize(db: DB): Summary {
   const latest = db
     .prepare(
       `SELECT s.*, p.category, p.title FROM video_stats s JOIN projects p ON p.id = s.project_id
-       WHERE s.recorded_at = (SELECT MAX(recorded_at) FROM video_stats x WHERE x.project_id = s.project_id)`,
+       WHERE s.kind = 'video' AND s.recorded_at =
+         (SELECT MAX(recorded_at) FROM video_stats x WHERE x.project_id = s.project_id AND x.kind = 'video')`,
     )
     .all() as unknown as (VideoStat & { category: string; title: string })[];
   const group = (keyOf: (s: (typeof latest)[number]) => string, labelOf: (k: string) => string) => {
@@ -178,7 +185,19 @@ export function summarize(db: DB): Summary {
         `Henüz denenmemiş türler: ${untried.slice(0, 4).join(", ")}. Ayda bir deneme yap.`,
       );
   }
+  const shorts = db
+    .prepare(
+      `SELECT s.views, s.subscribers_gained FROM video_stats s
+       WHERE s.kind = 'short' AND s.recorded_at =
+         (SELECT MAX(recorded_at) FROM video_stats x WHERE x.project_id = s.project_id AND x.kind = 'short')`,
+    )
+    .all() as { views: number; subscribers_gained: number | null }[];
   return {
+    shorts: {
+      videos: shorts.length,
+      views: shorts.reduce((a, s) => a + s.views, 0),
+      subscribers: shorts.reduce((a, s) => a + (s.subscribers_gained ?? 0), 0),
+    },
     totals: {
       videos: latest.length,
       views: latest.reduce((a, s) => a + s.views, 0),

@@ -21,6 +21,8 @@ export const REVERB_PROFILES = {
   hall: { label: "konser salonu", rt60: 3.0, preDelayMs: 24, lowpass: 6000, wet: 0.3 },
   stone: { label: "taş mekân / mağara", rt60: 4.4, preDelayMs: 32, lowpass: 4800, wet: 0.38 },
   club: { label: "küçük kulüp", rt60: 1.3, preDelayMs: 12, lowpass: 7000, wet: 0.2 },
+  // Telli sazlar icin: notalar net kalir, hafif ve sicak bir oda
+  room: { label: "ahşap oda", rt60: 1.7, preDelayMs: 14, lowpass: 7500, wet: 0.2 },
 } satisfies Record<string, ReverbProfile>;
 
 export type ReverbId = keyof typeof REVERB_PROFILES;
@@ -33,6 +35,10 @@ export const STYLE_REVERB: Partial<Record<MusicStyle, ReverbId>> = {
   healing_432: "hall",
   healing_528: "hall",
   med_flute: "stone",
+  handpan: "hall",
+  harp: "hall",
+  oud_trio: "room",
+  baglama_kaval: "hall",
 };
 
 /** Stereo darbe yaniti (WAV) uretir. */
