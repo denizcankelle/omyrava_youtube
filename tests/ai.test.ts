@@ -30,8 +30,12 @@ describe("yapay zeka plani", () => {
     expect(buildAiPlan("piano", 300, 1, maxSegmentSec("small-music")).length).toBe(3);
   });
   it("kategori eslemesi", () => {
-    expect(aiStyleForCategory("nordic")).toBe("nordic");
-    expect(aiStyleForCategory("meditation")).toBe("meditation");
+    // Otomatik uretimde yalniz gercek saz tinisi gereken tur yapay zekaya gider;
+    // begenilen besteci sesleri (piyano, ud uclusu, meditasyon) degismez.
+    expect(aiStyleForCategory("baglama_kaval")).toBe("baglama_kaval");
+    expect(aiStyleForCategory("piano")).toBeNull();
+    expect(aiStyleForCategory("oud_trio")).toBeNull();
+    expect(aiStyleForCategory("meditation")).toBeNull();
     expect(aiStyleForCategory("rain")).toBeNull();
   });
 });
@@ -88,7 +92,7 @@ describe("yapay zeka muzik isi (sahte kopru ile)", () => {
       const db = memoryDb();
       const p = createProject(
         db,
-        createProjectSchema.parse({ title: "AI Oto", category: "piano", durationHours: 1 }),
+        createProjectSchema.parse({ title: "AI Oto", category: "baglama_kaval", durationHours: 1 }),
       );
       db.prepare("UPDATE projects SET duration_sec = 60 WHERE id = ?").run(p.id);
       if (fail) process.env.FAKE_AI_FAIL = "1";

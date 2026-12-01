@@ -17,7 +17,7 @@ const CATEGORIES: [string, string][] = [
   ["handpan", "Handpan (yavaş, seyrek)"],
   ["harp", "Harp (yavaş arp arpejleri)"],
   ["oud_trio", "Gitar, Ud, Tambur & Def (sakin)"],
-  ["baglama_kaval", "Bağlama & Kaval (uzun hava, ağıt havası)"],
+  ["baglama_kaval", "Bağlama, Kaval & Gitar (uzun hava, ağıt havası)"],
   ["cosmic", "Cosmic"],
   ["piano_violin", "Romantic Piano (solo piyano, melodili)"],
   ["nordic", "Nordic / Viking (İskandinav)"],

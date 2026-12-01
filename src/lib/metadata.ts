@@ -267,7 +267,7 @@ const CAT: Record<
   baglama_kaval: {
     en: {
       title: "Anatolian Lament – Baglama & Kaval (Uzun Hava)",
-      noun: "slow, free-rhythm Anatolian laments for baglama (saz) and kaval flute, in the uzun hava tradition of eastern Anatolia",
+      noun: "slow, free-rhythm Anatolian laments for baglama (saz) and kaval flute over soft guitar, in the uzun hava tradition of eastern Anatolia",
       tags: [
         "baglama music",
         "saz music",
@@ -280,7 +280,7 @@ const CAT: Record<
     },
     tr: {
       title: "Bağlama ve Kaval – Uzun Hava, Ağıt Havası",
-      noun: "Doğu ve Güneydoğu Anadolu uzun havaları tadında, serbest ritimli bağlama ve kaval ezgileri",
+      noun: "Doğu ve Güneydoğu Anadolu uzun havaları tadında, hafif gitar eşliğinde bağlama ve kaval ezgileri",
       tags: ["bağlama", "kaval", "uzun hava", "ağıt", "enstrümantal türkü", "anadolu ezgileri"],
       hashtags: ["#bağlama", "#kaval", "#dinlendiricimüzik"],
     },

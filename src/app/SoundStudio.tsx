@@ -46,7 +46,7 @@ const MUSIC: [string, string][] = [
   ["handpan", "Handpan"],
   ["harp", "Arp"],
   ["oud_trio", "Gitar, ud, tambur ve def"],
-  ["baglama_kaval", "Bağlama ve kaval"],
+  ["baglama_kaval", "Bağlama, kaval ve gitar"],
 ];
 
 const clock = (s: number | null) =>
@@ -285,6 +285,8 @@ const AI: [string, string][] = [
   ["cosmic", "Kozmik ambiyans"],
   ["lofi", "Davulsuz lo-fi"],
   ["dark_blues", "Dark blues"],
+  ["baglama_kaval", "Bağlama ve kaval (uzun hava)"],
+  ["oud_trio", "Ud, tambur, gitar ve def"],
 ];
 
 export function AiMusicForm({

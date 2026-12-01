@@ -26,7 +26,7 @@ export const MUSIC_STYLES = {
   harp: { label: "Arp (yavaş arpejler)", en: "Gentle Harp" },
   oud_trio: { label: "Gitar, ud, tambur ve def (sakin)", en: "Guitar, Oud, Tanbur & Def" },
   baglama_kaval: {
-    label: "Bağlama ve kaval (uzun hava, ağıt havası)",
+    label: "Bağlama, kaval ve gitar (uzun hava, ağıt havası)",
     en: "Baglama & Kaval – Anatolian Lament",
   },
 } as const;
@@ -228,7 +228,7 @@ const PROGRAM_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   oud_trio: { 0: 24, 1: 24, 2: 24, 5: 117, 7: 25 },
   // Baglama: celik telli gitar (kanal 0 acik teller, 1 ezgi, 2 oktav ustu cift tel).
   // Kaval: shakuhachi (nefesli, ucu acik kamis flut tinisi), kanal 7.
-  baglama_kaval: { 0: 25, 1: 25, 2: 25, 7: 77 },
+  baglama_kaval: { 0: 25, 1: 25, 2: 25, 3: 24, 7: 77 },
 };
 const REVERB: Partial<Record<MusicStyle, number>> = {
   piano: 85,
@@ -263,7 +263,7 @@ const VOLUME_OVERRIDE: Partial<Record<MusicStyle, Record<number, number>>> = {
   med_flute: { 7: 70, 8: 84 },
   harp: { 0: 100, 8: 60 },
   oud_trio: { 0: 78, 1: 104, 2: 62, 5: 66, 7: 80, 8: 46 },
-  baglama_kaval: { 0: 70, 1: 90, 2: 44, 7: 88, 8: 46 },
+  baglama_kaval: { 0: 70, 1: 90, 2: 44, 3: 74, 7: 88, 8: 46 },
 };
 
 class Key {
@@ -672,7 +672,12 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
       note(DRONE, karar, t, 4.5, v);
       note(DRONE, besli, t + 0.03, 4.5, v * 0.75);
     };
-    /** Baglama ezgi notasi; uzun notalarda kisa, sonen bir tezene tekrari (tremolo). */
+    /**
+     * Baglama ezgi notasi. Usta icra: tel hic bos birakilmaz; yarim saniyeden uzun her nota
+     * kesintisiz tezene (asagi-yukari, saniyede ~9 vurus) ile doldurulur, vuruslar hafifce
+     * dalgalanir (ilk vurus belirgin, sonrakiler yumusak).
+     */
+    const TREM = 0.112;
     const sazNote = (deg: number, t: number, d: number, v: number) => {
       const n = fit(mk(deg, 60), 57, 74);
       bendSaz(Math.max(0, t - 0.012), microOf(deg));
@@ -680,27 +685,42 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
         note(SAZ, n, at, len, vel);
         if (n + 12 <= 76) note(SAZ2, n + 12, at + 0.006, len, vel * 0.5);
       };
-      if (d > 1.3) {
-        const reps = 3;
-        for (let k = 0; k < reps; k++) hit(t + k * 0.17, 0.16, v * (1 - k * 0.12));
-        hit(t + reps * 0.17, d - reps * 0.17, v * 0.7);
-      } else hit(t, d * 1.3, v);
+      if (d > 0.5) {
+        const reps = Math.max(2, Math.floor(d / TREM));
+        for (let k = 0; k < reps; k++) {
+          const x = k / reps;
+          // Zarf: vurgu, hafif cekilme, sona dogru yumusak sonum; asagi vurus biraz daha guclu
+          const env = k === 0 ? 1 : (0.62 + 0.14 * Math.sin(Math.PI * x)) * (k % 2 ? 0.9 : 1);
+          hit(t + k * TREM + (k ? jitter() * 0.3 : 0), TREM * 1.6, v * env * (0.94 + r() * 0.12));
+        }
+      } else hit(t, d * 1.5, v);
     };
-    /** Baglama cumlesi: startDeg'den karara dogru iner; bitis zamanini dondurur. */
+    /** Dem tutma: kaval soylerken baglama acik tellerde kesintisiz, cok yumusak tezene surdurur. */
+    const dem = (from: number, to: number) => {
+      let k = 0;
+      for (let at = from; at < to - 0.1; at += TREM * 2, k++) {
+        const swell = 0.8 + 0.2 * Math.sin((2 * Math.PI * (at - from)) / 4.5);
+        note(DRONE, k % 4 === 2 ? besli : karar, at + jitter() * 0.3, TREM * 3, 24 * swell);
+      }
+    };
+    /**
+     * Baglama cumlesi: akici, bagli calinir (notalar arasinda bosluk yok); startDeg'den
+     * dalgalanarak karara iner; son nota uzun tezeneyle biter. Bitis zamanini dondurur.
+     */
     const sazPhrase = (t: number, startDeg: number, count: number, endDeg: number) => {
       let deg = startDeg;
       let at = t;
-      strum(at - 0.05, 38);
+      strum(at - 0.05, 40);
       for (let i = 0; i < count; i++) {
         const last = i === count - 1;
-        if (i > 0) deg += pick([-1, -1, -1, 1, -2, 0]);
+        if (i > 0) deg += pick([-1, -1, -1, 1, 1, -2, 0]);
         deg = Math.max(0, Math.min(8, deg));
         if (last) deg = endDeg;
-        const d = last ? between(1.8, 2.6) : pick([0.32, 0.32, 0.48, 0.64, 0.96]);
+        const d = last ? between(1.6, 2.4) : pick([0.22, 0.22, 0.33, 0.33, 0.45, 0.66, 0.9]);
         if (at + d > durationSec - 8) break;
-        sazNote(deg, at, d, last ? 48 : 52);
-        // Ara sira acik tele dokunus: baglamanin "dem" sesi
-        if (!last && r() < 0.22) note(DRONE, karar, at + d * 0.5, 2.5, 26);
+        sazNote(deg, at, d, last ? 50 : i % 4 === 0 ? 58 : 52);
+        // Acik tele eslik vurusu: ezgi akarken dem sesi de duyulur
+        if (i % 3 === 0) note(DRONE, i % 6 === 0 ? karar : besli, at + 0.01, 1.2, 28);
         at += d;
       }
       return at;
@@ -752,35 +772,54 @@ export function composeMusic(style: MusicStyle, seed: number, durationSec: numbe
     for (let t0 = 0; t0 < durationSec - 4; t0 += 24)
       note(CH.pad, karar, t0, Math.min(25, durationSec - 1 - t0), 28, true);
 
-    // 1) Acis: baglama tek basina, uc cumle (yarim karar, yarim karar, karar)
+    // Arka planda gitar: naylon telli, yumusak ve kesintisiz kirik akor (kok-besli-oktav
+    // agirlikli; makam disina cikmaz). Saz ve kavalin altinda sabit, sakin bir zemin.
+    const GTR = CH.strings; // kanal 3
+    const gBar = 3.4;
+    const gDegs = [0, 0, 3, 0, 6, 0, 3, 0];
+    for (let g0 = 0.3, gi = 0; g0 < durationSec - 7; g0 += gBar, gi++) {
+      const d0 = gDegs[gi % gDegs.length];
+      const gRoot = fit(mk(d0, 36), 40, 52);
+      const tones = [gRoot, gRoot + 7, gRoot + 12, fit(mk(d0 + 2, 48), gRoot + 12, gRoot + 19)];
+      const pat = gi % 2 ? [0, 2, 1, 3, 2, 1] : [0, 1, 2, 3, 2, 1];
+      pat.forEach((pi, i) => {
+        if (i > 0 && r() < 0.08) return;
+        note(GTR, tones[pi], g0 + (i * gBar) / 6 + jitter(), (gBar / 6) * 2.4, i === 0 ? 40 : 31);
+      });
+    }
+
+    // 1) Acis: baglama tek basina, akici dort cumle (yarim kararlar, sonra karar)
     let tt = 0.6;
     let phrases = 0;
     for (const [start, end] of [
       [4, 4],
       [6, 2],
-      [7, 0],
+      [7, 4],
+      [5, 0],
     ] as const) {
       if (tt > durationSec - 20) break;
-      tt = sazPhrase(tt, start, 5 + Math.floor(r() * 4), end) + between(1.4, 2.6);
+      tt = sazPhrase(tt, start, 9 + Math.floor(r() * 6), end) + between(0.25, 0.6);
       phrases++;
     }
-    // 2) Kaval soyler, baglama cevap verir; aralarda nefes
+    // 2) Kaval soyler (baglama dem tutar, susmaz), sonra baglama akici bir cevap verir
     let turn = 0;
     while (tt < durationSec - 22) {
       const half = turn % 2 === 0; // once yarim karar, sonra karar
       const start = tt;
       const end = kavalPhrase(tt, half ? pick([4, 3, 2]) : 0);
-      // Kaval soylerken baglama yalniz acik tellere seyrek dokunur
-      for (let s0 = start + 0.2; s0 < end - 1; s0 += between(3.2, 5)) strum(s0, 30);
-      tt = end + between(1.6, 3);
+      dem(start, end + 0.3);
+      tt = end + between(0.3, 0.7);
       if (tt < durationSec - 14) {
         tt = sazPhrase(
           tt,
           half ? pick([4, 5]) : pick([6, 7]),
-          5 + Math.floor(r() * 4),
+          9 + Math.floor(r() * 7),
           half ? 4 : 0,
         );
-        tt += between(2.2, 4);
+        // Bazen ikinci bir cumleyle surdurur
+        if (r() < 0.5 && tt < durationSec - 16)
+          tt = sazPhrase(tt + between(0.2, 0.4), pick([3, 4, 5]), 8 + Math.floor(r() * 5), 0);
+        tt += between(0.4, 0.9);
       }
       turn++;
       phrases += 2;

@@ -23,7 +23,9 @@ ucretsiz (Stability AI Community License). Metin kodlayici Google Gemma kullanim
 4) AI-KUR.bat dosyasina cift tikla. Ilk kurulum 10-30 dakika surebilir (PyTorch ve model indirilir).
    Sonunda "YAPAY ZEKA HAZIR" yazarsa ai\test-medium.wav deneme muzigini dinleyebilirsin.
 
-5) BASLAT.bat ile paneli yeniden ac. Muzik kategorilerinde (Nordic, Piano, Piano & Violin,
-   Strings) otomatik uretim artik yapay zeka muzigini kullanir. Stüdyo bolumunden elle de uretebilirsin.
+5) Program kendini yeniden baslatir (ya da BASLAT.bat). "Baglama, Kaval & Gitar" turunde
+   otomatik uretim artik yapay zeka muzigini kullanir (gercek saz ve kaval tinisi icin).
+   Diger turler begendigin besteci sesleriyle kalir; Ses Studyosu'ndan istedigin turde
+   yapay zeka muzigini elle de uretebilirsin.
 
 Sorun olursa: ai\kurulum.log ve ai\ai-durum.json dosyalarini Claude okuyabilir; ona haber ver.

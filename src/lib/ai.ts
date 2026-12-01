@@ -37,6 +37,8 @@ export const AI_STYLES = {
   cosmic: { label: "Kozmik ambiyans (yapay zekâ)" },
   lofi: { label: "Davulsuz lo-fi (yapay zekâ)" },
   dark_blues: { label: "Dark blues (yapay zekâ)" },
+  baglama_kaval: { label: "Bağlama ve kaval, uzun hava (yapay zekâ)" },
+  oud_trio: { label: "Ud, tambur, gitar ve def (yapay zekâ)" },
 } as const;
 
 export type AiStyle = keyof typeof AI_STYLES;
@@ -45,6 +47,25 @@ const BASE = "TrackType: Music, VocalType: Instrumental.";
 
 /** Her stil icin birden fazla istem; bolumler arasinda donusumlu kullanilir (cesitlilik). */
 const PROMPTS: Record<AiStyle, { prompts: string[]; negative: string; bpm: [number, number] }> = {
+  baglama_kaval: {
+    prompts: [
+      "Traditional Turkish folk instrumental from eastern Anatolia, uzun hava style in free rhythm. A solo baglama (saz, long-necked lute with metal strings) opens with flowing tremolo picking, then a breathy kaval (end-blown shepherd flute) answers with long mournful phrases. Soft nylon guitar arpeggios far in the background. Lament, deep, sorrowful and dignified, natural acoustic recording, warm room.",
+      "Anatolian lament (agit) for baglama saz and kaval flute. The saz plays continuous fluent tezene strokes in Huseyni makam, never stopping; the kaval enters between the saz phrases with slow ornamented melodies that descend to the tonic. Gentle acoustic guitar underneath. Slow, free rhythm, emotional, intimate, authentic Turkish folk, no percussion.",
+      "Slow Kurdish and Turkish folk instrumental from southeastern Anatolia: expressive baglama with masterful fast picking over a drone string, answered by a solo kaval with long sustained notes and vibrato. Quiet fingerpicked guitar in the background. Hicaz makam, mournful uzun hava, warm and close acoustic sound.",
+    ],
+    negative:
+      "vocals, singing, lyrics, drums, percussion, electronic, synthesizer, pop, electric guitar, fast dance rhythm, harsh, shrill, distorted",
+    bpm: [56, 66],
+  },
+  oud_trio: {
+    prompts: [
+      "Calm Turkish classical instrumental: a warm oud plays slow low-register phrases, a tanbur answers with long bright notes, soft nylon guitar accompaniment and a very gentle frame drum (def) in a slow duyek rhythm. Nihavend makam, peaceful, intimate, natural acoustic recording in a small wooden room.",
+      "Slow, soothing Ottoman-style instrumental for oud, tanbur and classical guitar with a quiet def. Call and response between oud and tanbur, unhurried, warm and nostalgic, Huseyni makam, late evening mood.",
+    ],
+    negative:
+      "vocals, singing, lyrics, electronic, synthesizer, pop, loud drums, fast tempo, harsh, shrill, distorted",
+    bpm: [54, 64],
+  },
   nordic: {
     prompts: [
       "Cinematic Nordic dark folk, slow and hypnotic. A droning tagelharpa and low bowed lyre, deep frame drums like a calm heartbeat, ethereal wordless female vocalise floating above, distant horn. Ancient, spiritual and uplifting Viking atmosphere, stone hall reverb.",
@@ -173,17 +194,14 @@ export function maxSegmentSec(model: string | undefined): number {
 }
 
 /** Kategori -> yapay zeka stili (muzik kategorileri). */
+/**
+ * Otomatik uretimde yapay zeka muzigini kullanacak turler. Yalnizca gercek saz tinisi gereken
+ * tur buradadir; kullanicinin begendigi besteci sesleri (piyano, ud uclusu, meditasyon turleri)
+ * yapay zeka kurulsa da degismez. Diger stiller Ses Studyosu'ndan elle uretilebilir.
+ */
+const AI_AUTO: readonly string[] = ["baglama_kaval"];
+
+/** Kategori -> yapay zeka stili (otomatik uretim icin). */
 export function aiStyleForCategory(category: string): AiStyle | null {
-  if (
-    category === "nordic" ||
-    category === "piano" ||
-    category === "piano_violin" ||
-    category === "strings" ||
-    category === "lofi" ||
-    category === "dark_blues"
-  )
-    return category;
-  if (category === "meditation" || category === "deep_sleep" || category === "cosmic")
-    return category;
-  return null;
+  return AI_AUTO.includes(category) && category in AI_STYLES ? (category as AiStyle) : null;
 }

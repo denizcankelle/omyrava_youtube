@@ -10,6 +10,7 @@ import {
   upsertLicense,
 } from "../lib/assets";
 import { bowlScore, handpanScore, renderBowls } from "../lib/bowls";
+import { SazSynth, splitSazEvents } from "../lib/saz";
 import { getConfig } from "../lib/config";
 import {
   GENERALUSER_FILE,
@@ -75,6 +76,8 @@ async function renderToFlac(opts: {
   events: MusicEvent[];
   /** Verilirse SoundFont yerine bu islev ornekleri uretir (toplamali sentez). */
   fill?: (pos: number, n: number, L: Float32Array, R: Float32Array) => void;
+  /** SoundFont sesinin USTUNE eklenen sentez (or. fiziksel modelleme saz). */
+  overlay?: (pos: number, n: number, L: Float32Array, R: Float32Array) => void;
   durationSec: number;
   output: string;
   onProgress: (f: number) => void;
@@ -144,6 +147,7 @@ async function renderToFlac(opts: {
           apply(synth, opts.events[ei++]);
         synth.process(L, R, i, Math.min(block, n - i));
       }
+    opts.overlay?.(pos, n, L, R);
     const inter = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
       inter[2 * i] = L[i];
@@ -205,6 +209,14 @@ export const musicCompose: JobHandler = async (ctx) => {
     const comp = bowls
       ? { events: [] as MusicEvent[], description: bowls.description }
       : composeMusic(p.style, p.seed, composeSec);
+    // Baglama: SoundFont yerine fiziksel modelleme (kanal 0-1 saz, kanal 2 atilir)
+    let events = comp.events;
+    let saz: SazSynth | null = null;
+    if (p.style === "baglama_kaval") {
+      const split = splitSazEvents(comp.events, [0, 1], [2]);
+      events = split.rest;
+      saz = new SazSynth(SR, split.notes, p.seed);
+    }
     logJob(
       db,
       job.id,
@@ -218,7 +230,8 @@ export const musicCompose: JobHandler = async (ctx) => {
     await renderToFlac({
       ffmpeg,
       soundfont,
-      events: comp.events,
+      events,
+      overlay: saz ? (pos, n, L, R) => saz.render(pos, n, L, R) : undefined,
       fill: bowls ? (pos, n, L, R) => renderBowls(bowls, SR, pos, n, L, R, durationSec) : undefined,
       durationSec: bowls ? durationSec : composeSec,
       output: raw,
