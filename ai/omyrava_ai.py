@@ -23,6 +23,12 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATUS_FILE = os.path.join(HERE, "ai-durum.json")
 
+# Duzenlenebilir kurulumun .pth dosyasi, yolunda Turkce harf olan klasorlerde
+# (D:\\iş gibi) Windows'ta yanlis cozulur; paketi dogrudan yola ekle.
+_SA3 = os.path.join(HERE, "stable-audio-3")
+if os.path.isdir(_SA3) and _SA3 not in sys.path:
+    sys.path.insert(0, _SA3)
+
 
 def emit(**kw):
     print(json.dumps(kw, ensure_ascii=False), flush=True)

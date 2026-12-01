@@ -1,0 +1,26 @@
+{
+ "model": "medium",
+ "items": [
+  {
+   "prompt": "TrackType: Music, VocalType: Instrumental. Traditional Turkish folk instrumental from eastern Anatolia, uzun hava style in free rhythm. A solo baglama (saz, long-necked lute with metal strings) opens with flowing tremolo picking, then a breathy kaval (end-blown shepherd flute) answers with long mournful phrases. Soft nylon guitar arpeggios far in the background. Lament, deep, sorrowful and dignified, natural acoustic recording, warm room.",
+   "negative": "vocals, singing, lyrics, drums, percussion, electronic, synthesizer, pop, electric guitar, fast dance rhythm, harsh, shrill, distorted",
+   "duration": 60,
+   "seed": 1101,
+   "out": "ai/ornek/baglama-kaval-1.wav"
+  },
+  {
+   "prompt": "TrackType: Music, VocalType: Instrumental. Anatolian lament (agit) for baglama saz and kaval flute. The saz plays continuous fluent tezene strokes in Huseyni makam, never stopping; the kaval enters between the saz phrases with slow ornamented melodies that descend to the tonic. Gentle acoustic guitar underneath. Slow, free rhythm, emotional, intimate, authentic Turkish folk, no percussion.",
+   "negative": "vocals, singing, lyrics, drums, percussion, electronic, synthesizer, pop, electric guitar, fast dance rhythm, harsh, shrill, distorted",
+   "duration": 60,
+   "seed": 1102,
+   "out": "ai/ornek/baglama-kaval-2.wav"
+  },
+  {
+   "prompt": "TrackType: Music, VocalType: Instrumental. Slow Kurdish and Turkish folk instrumental from southeastern Anatolia: expressive baglama with masterful fast picking over a drone string, answered by a solo kaval with long sustained notes and vibrato. Quiet fingerpicked guitar in the background. Hicaz makam, mournful uzun hava, warm and close acoustic sound.",
+   "negative": "vocals, singing, lyrics, drums, percussion, electronic, synthesizer, pop, electric guitar, fast dance rhythm, harsh, shrill, distorted",
+   "duration": 60,
+   "seed": 1103,
+   "out": "ai/ornek/baglama-kaval-3.wav"
+  }
+ ]
+}
